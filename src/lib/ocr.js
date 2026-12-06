@@ -32,6 +32,7 @@ async function getWorker(lang, onProgress) {
     corePath: base + 'core',
     langPath: bundled ? base + 'lang' : `${REMOTE_LANGS}/${lang}/4.0.0_best_int`,
     workerBlobURL: false,
+    gzip: !bundled,
     logger: (m) => onProgress && m.progress != null && onProgress(m.status, m.progress)
   });
   workerLang = lang;

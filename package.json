@@ -1,6 +1,6 @@
 {
   "name": "codexus-scan",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Codexus Scan: the smart document scanner by Codexus Technologies",
   "main": "desktop/main.cjs",
   "scripts": {

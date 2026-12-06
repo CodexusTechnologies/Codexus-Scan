@@ -1,5 +1,6 @@
 // Copies the offline OCR engine and the bundled English language pack into the web app.
-import { cpSync, mkdirSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,5 +16,6 @@ for (const f of ['tesseract-core.wasm.js', 'tesseract-core-simd.wasm.js', 'tesse
   const src = join(nm, 'tesseract.js-core', f);
   if (existsSync(src)) cpSync(src, join(out, 'core', f));
 }
-cpSync(join(nm, '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'), join(out, 'lang/eng.traineddata.gz'));
+// Stored uncompressed: Android packaging silently unpacks .gz assets, so a plain file works everywhere.
+writeFileSync(join(out, 'lang/eng.traineddata'), gunzipSync(readFileSync(join(nm, '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'))));
 console.log('OCR engine prepared in src/public/ocr');

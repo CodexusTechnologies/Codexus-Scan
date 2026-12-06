@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+* Offline English text recognition now works out of the box on Android and HarmonyOS 2 to 4
+
 ## 1.0.0
 
 The first release of Codexus Scan.
