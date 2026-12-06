@@ -187,7 +187,7 @@ A quick photo of a page on a desk becomes a flat, bright, perfectly cropped scan
 * **Live edge detection.** Codexus Edge AI outlines the page in real time as you aim the camera.
 * **Auto capture.** Hold steady and the photo is taken for you the moment the page is sharp and still.
 * **Batch scanning.** Capture a whole stack of pages in one go and review them together.
-* **ID card mode.** Scan the front and back of any card and get both sides on one printable page.
+* **ID card mode.** Scan the front and back of any card and get both sides on one A4 page at real card size, ready to print as a true copy.
 * **QR code reader.** Read links, WiFi details, contacts and text, with a history of past scans.
 * **Import from gallery or files.** Turn photos you already have into clean scans, or drag images straight onto the window on desktop.
 * **Flash control** on devices that support a torch.
@@ -195,6 +195,7 @@ A quick photo of a page on a desk becomes a flat, bright, perfectly cropped scan
 ### Perfect every page
 
 * **Automatic perspective correction** that turns an angled photo into a flat, straight page.
+* **True page proportions.** Codexus Scan measures the camera angle and restores the real shape of the paper, so a tilted photo of an A4 page comes out exactly A4, not squashed.
 * **Precise corner control** with a magnifier for pixel perfect cropping.
 * **Six scan filters:** Original, Magic Color, Clean Light, Grayscale, Black and White, and Eco Print for saving ink.
 * **Shadow and uneven light removal** built into every filter, so pages come out bright and even.
@@ -218,7 +219,7 @@ A quick photo of a page on a desk becomes a flat, bright, perfectly cropped scan
 ### Share anywhere
 
 * **PDF, JPG, PNG, Long image and Text** export.
-* **Page sizes:** fit to scan, A4, A5, US Letter and US Legal.
+* **Page sizes:** fit to scan, A4, A5, US Letter and US Legal. Fit to scan recognises A4, Letter and Legal pages automatically and exports them at the exact paper size, so they print at 100%.
 * **Three quality levels** from high quality to smallest file.
 * **Native sharing and saving** to email, chat apps, cloud drives and folders using each platform's own share sheet or save dialog.
 
@@ -339,7 +340,7 @@ The desktop app gives you a spacious layout, your laptop or USB webcam as a scan
 ## How it works
 
 1. **Find.** Codexus Edge AI separates the page from the background, traces its outline and picks the four corners, many times per second while you aim.
-2. **Flatten.** A perspective transform maps those corners onto a perfect rectangle, so angled photos become straight pages.
+2. **Flatten.** The camera geometry is worked out from those corners to find the true proportions of the paper, then a perspective transform maps the page onto a perfect rectangle.
 3. **Clean.** The filter engine measures the paper's own lighting across the page and divides it out, which removes shadows and yellow tints before colors and ink are sharpened.
 4. **Read.** The built in OCR engine finds every word and its position, which powers text extraction and the invisible text layer inside searchable PDFs.
 5. **Deliver.** Pages are compressed to the quality you choose and saved or shared using each platform's own tools.

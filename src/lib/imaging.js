@@ -86,6 +86,10 @@ export function warpPerspective(img, quad, maxSide = MAX_SIDE) {
   const pts = quad.map(([x, y]) => [x * sw, y * sh]);
   let W = Math.max(dist(pts[0], pts[1]), dist(pts[3], pts[2]));
   let H = Math.max(dist(pts[0], pts[3]), dist(pts[1], pts[2]));
+  // Recover the real proportions of the page (a tilted camera makes the far edge look shorter).
+  const ratio = snapToPaper(estimateAspect(pts, sw, sh) ?? H / W);
+  const side = Math.max(W, H);
+  if (ratio >= 1) { H = side; W = side / ratio; } else { W = side; H = side * ratio; }
   const s = Math.min(1, maxSide / Math.max(W, H));
   W = Math.round(W * s); H = Math.round(H * s);
 
@@ -119,6 +123,58 @@ export function warpPerspective(img, quad, maxSide = MAX_SIDE) {
   }
   octx.putImageData(od, 0, 0);
   return out;
+}
+
+/**
+ * Estimates the true height / width ratio of a rectangle photographed in perspective
+ * (Zhang and He, "Whiteboard scanning and image enhancement"). Corners: TL, TR, BR, BL in pixels.
+ * Returns null only when the corners are degenerate.
+ */
+export function estimateAspect(pts, sw, sh) {
+  const u0 = sw / 2, v0 = sh / 2;
+  const m = (p) => [p[0] - u0, p[1] - v0, 1];
+  const m1 = m(pts[0]), m2 = m(pts[1]), m4 = m(pts[2]), m3 = m(pts[3]);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const c14 = cross(m1, m4);
+  const k2 = dot(c14, m3) / dot(cross(m2, m4), m3);
+  const k3 = dot(c14, m2) / dot(cross(m3, m4), m2);
+  const n2 = m2.map((v, i) => k2 * v - m1[i]);
+  const n3 = m3.map((v, i) => k3 * v - m1[i]);
+  const edgeRatio = (dist(pts[0], pts[3]) + dist(pts[1], pts[2])) / (dist(pts[0], pts[1]) + dist(pts[3], pts[2]));
+  const diag = Math.hypot(sw, sh);
+  // Recover the focal length from the photo. With a tilt in only one direction it cannot be
+  // measured, so a typical phone and webcam lens (about 0.8 x the image diagonal) is assumed.
+  let f2 = NaN;
+  if (Math.abs(n2[2] * n3[2]) > 1e-9) f2 = -(n2[0] * n3[0] + n2[1] * n3[1]) / (n2[2] * n3[2]);
+  if (!(f2 > 0) || !isFinite(f2) || Math.sqrt(f2) < diag * 0.3 || Math.sqrt(f2) > diag * 4) f2 = (0.8 * diag) ** 2;
+  const w2 = (n2[0] ** 2 + n2[1] ** 2) / f2 + n2[2] ** 2;
+  const h2 = (n3[0] ** 2 + n3[1] ** 2) / f2 + n3[2] ** 2;
+  const r = Math.sqrt(h2 / w2);
+  if (!isFinite(r) || r <= 0) return null;
+  // Guard against unstable estimates far from what the photo shows.
+  if (r / edgeRatio > 2 || edgeRatio / r > 2) return null;
+  return r;
+}
+
+/** Standard paper proportions (long side / short side). */
+export const PAPER_RATIOS = [
+  { id: 'a4', ratio: 297 / 210 },
+  { id: 'letter', ratio: 11 / 8.5 },
+  { id: 'legal', ratio: 14 / 8.5 },
+  { id: 'id', ratio: 85.6 / 53.98 }
+];
+
+/** Snaps a height / width ratio to a standard paper shape when it is within 4%. */
+export function snapToPaper(r) {
+  const long = r >= 1 ? r : 1 / r;
+  let best = null, bestErr = 0.04;
+  for (const p of PAPER_RATIOS) {
+    const err = Math.abs(long - p.ratio) / p.ratio;
+    if (err < bestErr) { bestErr = err; best = p.ratio; }
+  }
+  if (!best) return r;
+  return r >= 1 ? best : 1 / best;
 }
 
 export function rotate(canvas, quarterTurns) {

@@ -16,6 +16,32 @@ export const QUALITY = {
   small: { name: 'Smallest file', max: 1400, q: 0.6 }
 };
 
+const MM = 72 / 25.4;
+const STANDARD = [
+  { w: 210, h: 297 }, // A4
+  { w: 215.9, h: 279.4 }, // US Letter
+  { w: 215.9, h: 355.6 }, // US Legal
+  { w: 148, h: 210 } // A5 (same shape as A4, A4 wins first)
+];
+
+/**
+ * Fit to scan: a page that matches a standard paper shape becomes exactly that size
+ * (so it prints at 100%), anything else keeps its own shape at a printable width.
+ */
+export function autoPageSize(iw, ih) {
+  const portrait = ih >= iw;
+  const long = Math.max(iw, ih) / Math.min(iw, ih);
+  for (const p of STANDARD) {
+    if (Math.abs(long - p.h / p.w) / (p.h / p.w) < 0.02) {
+      const s = p.w * MM, l = p.h * MM;
+      return portrait ? { pw: s, ph: l } : { pw: l, ph: s };
+    }
+  }
+  // Non standard shapes (receipts, cards, whiteboards): short side 210 mm, other side follows the scan.
+  const short = 210 * MM;
+  return portrait ? { pw: short, ph: short * long } : { pw: short * long, ph: short };
+}
+
 /**
  * pages: [{ image: Blob (processed scan), ocr?: {words}, width, height }]
  */
@@ -32,7 +58,7 @@ export async function buildPDF(pages, opts = {}) {
     const iw = c.width, ih = c.height;
 
     let pw, ph;
-    if (size === 'auto') { pw = 595.28; ph = (595.28 * ih) / iw; } else {
+    if (size === 'auto') ({ pw, ph } = autoPageSize(iw, ih)); else {
       const s = PAGE_SIZES[size];
       const landscape = iw > ih;
       pw = landscape ? s.h : s.w; ph = landscape ? s.w : s.h;

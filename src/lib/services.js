@@ -33,7 +33,8 @@ export async function prepareImage(source) {
   if (source instanceof HTMLCanvasElement) canvas = fit(source, MAX_SIDE);
   else canvas = fit(await loadImage(source), MAX_SIDE);
   const blob = await toBlob(canvas, 'image/jpeg', 0.93);
-  const quad = detectDocument(canvas) || insetQuad(0.02);
+  // Captured photos get a high resolution pass for precise corners (the live preview uses a fast one).
+  const quad = detectDocument(canvas, 900) || insetQuad(0.02);
   return { original: blob, quad, rotation: 0 };
 }
 
@@ -77,15 +78,17 @@ export async function composeIdCard(front, back) {
   const page = canvasOf(W, H);
   const ctx = page.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  const cardW = 85.6 / 210 * W * 1.35;
+  // Real ID card size (ISO 7810 ID-1: 85.6 x 53.98 mm) so printed copies are true to size.
+  const cardW = (85.6 / 210) * W;
+  const cardH = (53.98 / 297) * H;
   const parts = [front, back].filter(Boolean);
   for (let i = 0; i < parts.length; i++) {
     const img = await loadImage(parts[i].original);
     let c = warpPerspective(img, parts[i].quad, 1600);
     c = rotate(c, parts[i].rotation || 0);
     if (c.height > c.width) c = rotate(c, 1);
-    const cw = cardW, ch = cw * (c.height / c.width);
-    const y = i === 0 ? H * 0.12 : H * 0.12 + ch + H * 0.08;
+    const cw = cardW, ch = cardH;
+    const y = i === 0 ? H * 0.18 : H * 0.18 + ch + 20 / 297 * H;
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,.12)'; ctx.shadowBlur = 18;
     ctx.drawImage(c, (W - cw) / 2, y, cw, ch);

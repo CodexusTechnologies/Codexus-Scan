@@ -125,7 +125,7 @@ export default function crop(root, params) {
   }
 
   async function autoDetect() {
-    const q = detectDocument(img);
+    const q = detectDocument(img, 900);
     if (q) { items[index].quad = q; draw(); toast('Edges detected'); } else { items[index].quad = insetQuad(0.04); draw(); toast('No clear edges found, adjust manually'); }
   }
 

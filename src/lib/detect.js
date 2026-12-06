@@ -3,11 +3,11 @@
 
 const WORK = 360;
 
-export function detectDocument(source) {
+export function detectDocument(source, work = WORK) {
   const sw = source.videoWidth || source.naturalWidth || source.width;
   const sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw || !sh) return null;
-  const scale = WORK / Math.max(sw, sh);
+  const scale = work / Math.max(sw, sh);
   const w = Math.max(8, Math.round(sw * scale));
   const h = Math.max(8, Math.round(sh * scale));
   const c = document.createElement('canvas');
@@ -23,7 +23,8 @@ export function detectDocument(source) {
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
     gray[j] = 0.299 * r + 0.587 * g + 0.114 * b - 0.35 * (max - min);
   }
-  gray = boxBlur(boxBlur(gray, w, h, 3), w, h, 3);
+  const br = Math.max(2, Math.round(3 * work / WORK));
+  gray = boxBlur(boxBlur(gray, w, h, br), w, h, br);
 
   const t = otsu(gray);
   const mask = new Uint8Array(w * h);
@@ -32,14 +33,14 @@ export function detectDocument(source) {
   const comp = largestComponent(mask, w, h);
   if (!comp) return null;
   const area = comp.count / (w * h);
-  if (area < 0.12 || area > 0.97) return null;
+  if (area < 0.04 || area > 0.97) return null;
 
   const hull = convexHull(comp.border);
   if (hull.length < 4) return null;
   const quad = bestQuad(hull);
   if (!quad) return null;
   const qa = polyArea(quad) / (w * h);
-  if (qa < 0.1) return null;
+  if (qa < 0.035) return null;
   return quad.map(([x, y]) => [clamp01(x / (w - 1)), clamp01(y / (h - 1))]);
 }
 

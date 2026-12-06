@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+* Tilted photos now keep the real shape of the paper instead of coming out squashed
+* Fit to scan exports A4, US Letter and US Legal pages at their exact paper size
+* Pages that are not a standard size keep their own shape at a printable width
+* ID card copies are printed at real card size (85.6 by 54 mm) on A4
+* Small receipts and cards are detected more reliably, with more precise corners
+
 ## 1.0.1
 
 * Offline English text recognition now works out of the box on Android and HarmonyOS 2 to 4
