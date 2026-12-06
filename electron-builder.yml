@@ -18,8 +18,10 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  artifactName: Codexus-Scan-Setup-Windows.${ext}
+    - target: portable
+      arch: [x64]
 nsis:
+  artifactName: Codexus-Scan-Setup-Windows.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
@@ -28,6 +30,8 @@ nsis:
   shortcutName: Codexus Scan
   installerIcon: desktop/build/icon.ico
   uninstallerIcon: desktop/build/icon.ico
+portable:
+  artifactName: Codexus-Scan-Portable-Windows.${ext}
 mac:
   icon: desktop/build/icon.icns
   category: public.app-category.productivity

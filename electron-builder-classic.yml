@@ -1,0 +1,38 @@
+# Codexus Scan Classic: Windows 7 SP1, 8 and 8.1 (32 bit and 64 bit).
+# Electron 22 is the last runtime that supports these Windows versions.
+appId: tech.codexus.scan
+productName: Codexus Scan
+copyright: Copyright 2026 Codexus Technologies
+electronVersion: 22.3.27
+directories:
+  output: release
+  buildResources: desktop/build
+files:
+  - dist/**/*
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - desktop/build/icon.png
+  - package.json
+  - '!node_modules/**/*'
+asar: true
+npmRebuild: false
+win:
+  icon: desktop/build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64, ia32]
+    - target: portable
+      arch: [ia32]
+nsis:
+  artifactName: Codexus-Scan-Setup-Windows-7-8.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Codexus Scan
+  installerIcon: desktop/build/icon.ico
+  uninstallerIcon: desktop/build/icon.ico
+portable:
+  artifactName: Codexus-Scan-Portable-Windows-7-8.${ext}
+publish: null

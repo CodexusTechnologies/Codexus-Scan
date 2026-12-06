@@ -37,12 +37,26 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
-  protocol.handle('app', (request) => {
-    const { pathname } = new URL(request.url);
+  const resolve = (url) => {
+    const { pathname } = new URL(url);
     const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
-    if (!file.startsWith(DIST)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(fs.existsSync(file) ? file : path.join(DIST, 'index.html')).toString());
-  });
+    if (!file.startsWith(DIST)) return null;
+    return fs.existsSync(file) ? file : path.join(DIST, 'index.html');
+  };
+  if (typeof protocol.handle === 'function' && net.fetch) {
+    // Modern edition (Windows 10 and 11, macOS, Linux)
+    protocol.handle('app', (request) => {
+      const file = resolve(request.url);
+      if (!file) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(file).toString());
+    });
+  } else {
+    // Classic edition for Windows 7, 8 and 8.1 (Electron 22)
+    protocol.registerFileProtocol('app', (request, callback) => {
+      const file = resolve(request.url);
+      callback(file ? { path: file } : { error: -6 });
+    });
+  }
 
   // Allow the camera for the scanner, nothing else.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media' || permission === 'clipboard-sanitized-write'));

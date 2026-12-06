@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+* New Codexus Scan Classic for Windows 7 SP1, Windows 8 and Windows 8.1, in both 32 bit and 64 bit
+* New portable Windows apps that run without installation, for Windows 10 and 11 and for Windows 7 and 8
+
 ## 1.0.2
 
 * Tilted photos now keep the real shape of the paper instead of coming out squashed

@@ -20,6 +20,7 @@ The smart document scanner by **Codexus Technologies**. Turn any paper into a cr
 <a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-HarmonyOS-Project.zip"><img src="https://img.shields.io/badge/HarmonyOS-Download-CF0A2C?style=for-the-badge&logo=huawei&logoColor=white" alt="Download for HarmonyOS"></a>
 <br>
 <a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows.exe"><img src="https://img.shields.io/badge/Windows-Download%20Setup-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+<a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows-7-8.exe"><img src="https://img.shields.io/badge/Windows%207%20%7C%208-Download%20Setup-00A4EF?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows 7 and 8"></a>
 <a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-macOS.dmg"><img src="https://img.shields.io/badge/macOS-Download%20DMG-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS"></a>
 <a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Linux.AppImage"><img src="https://img.shields.io/badge/Linux-Download%20AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download for Linux"></a>
 
@@ -60,7 +61,7 @@ Codexus Scan turns the camera you already carry into a professional document sca
 
 From there you can sign it, pull out the text, protect it with a password, and send it anywhere as a PDF or an image. Everything happens on your own device, so your documents stay yours.
 
-**One app, every screen.** The same Codexus Scan experience runs on Android, iPhone and iPad, HarmonyOS, Windows, macOS and Linux.
+**One app, every screen.** The same Codexus Scan experience runs on Android, iPhone and iPad, HarmonyOS, Windows (from Windows 7 to Windows 11), macOS and Linux.
 
 <br>
 
@@ -90,9 +91,14 @@ Pick your device and tap the download. Every file below always points to the new
     <td>HarmonyOS 2 or newer</td>
   </tr>
   <tr>
-    <td><b>Windows</b> PC and laptop</td>
-    <td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows.exe">Codexus Scan Setup for Windows (EXE)</a></td>
+    <td><b>Windows 10 and 11</b></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows.exe">Installer (EXE)</a><br><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Portable-Windows.exe">Portable app, no installation (EXE)</a></td>
     <td>Windows 10 and 11, 64 bit</td>
+  </tr>
+  <tr>
+    <td><b>Windows 7, 8 and 8.1</b></td>
+    <td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows-7-8.exe">Classic installer (EXE)</a><br><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Portable-Windows-7-8.exe">Classic portable app, no installation (EXE)</a></td>
+    <td>Windows 7 SP1, 8 and 8.1, both 32 bit and 64 bit</td>
   </tr>
   <tr>
     <td><b>Mac</b></td>
@@ -143,12 +149,28 @@ The iOS file is ready for installation with a signing tool such as AltStore or S
 </details>
 
 <details>
-<summary><b>Windows</b></summary>
+<summary><b>Windows 10 and 11</b></summary>
 
-1. Download the Windows setup file.
+1. Download the Windows installer.
 2. Double click it. If Windows SmartScreen appears, choose **More info** and then **Run anyway**.
 3. Pick an install folder or keep the default and press **Install**.
 4. Launch Codexus Scan from the Start menu or the desktop shortcut.
+
+Prefer not to install anything? Download the **portable app**, save it anywhere (even a USB drive) and double click it to run.
+
+</details>
+
+<details>
+<summary><b>Windows 7, 8 and 8.1</b></summary>
+
+Codexus Scan Classic is made for older PCs and includes both 32 bit and 64 bit versions in one installer, so it picks the right one for your computer automatically.
+
+1. Make sure Windows 7 has **Service Pack 1** installed (Windows 8 and 8.1 are ready as they are).
+2. Download the classic installer and double click it.
+3. If Windows asks for permission, choose **Run** or **Yes**.
+4. Pick an install folder and press **Install**, then open Codexus Scan from the Start menu.
+
+The classic portable app runs straight from any folder or USB drive on every Windows version from 7 to 11.
 
 </details>
 
@@ -312,7 +334,7 @@ The desktop app gives you a spacious layout, your laptop or USB webcam as a scan
     </td>
     <td valign="top">
       <h3>Every device you own</h3>
-      Android, iPhone, iPad, HarmonyOS, Windows, Mac and Linux share one familiar design, so everyone in a family or a team feels at home instantly.
+      Android, iPhone, iPad, HarmonyOS, Windows 7 to 11, Mac and Linux share one familiar design, so everyone in a family or a team feels at home instantly.
     </td>
   </tr>
   <tr>
@@ -363,7 +385,8 @@ Read the full [privacy statement](PRIVACY.md).
 
 Codexus Scan is built so organisations can deploy it with confidence.
 
-* **One codebase, six platforms.** Updates ship to every device at the same time.
+* **One codebase, every platform.** Phones, tablets and computers from Windows 7 to the newest Mac.
+* **Updates everywhere at once.** A new version ships to every device at the same time.
 * **Automatic release pipeline.** Each tagged version builds the Android, iOS, HarmonyOS, Windows, macOS and Linux installers on GitHub Actions and publishes them to the Releases page.
 * **Brand ready.** App name, identifiers, colors and icons are defined in a few clearly organised files, see [the build guide](docs/BUILDING.md#branding).
 * **Store ready.** Add your signing credentials as repository secrets and the pipeline signs the Android, Windows and macOS builds automatically. A Google Play bundle (AAB) is produced with every release.
@@ -386,6 +409,7 @@ npm run dev            # open the scanner in your browser
 <table>
   <tr><th align="left">Platform</th><th align="left">Command</th><th align="left">Also needs</th></tr>
   <tr><td>Windows installer</td><td><code>npm run dist:win</code></td><td>Windows</td></tr>
+  <tr><td>Windows 7 and 8 edition</td><td><code>npm run dist:win7</code></td><td>Windows</td></tr>
   <tr><td>macOS DMG</td><td><code>npm run dist:mac</code></td><td>macOS with Xcode tools</td></tr>
   <tr><td>Linux AppImage</td><td><code>npm run dist:linux</code></td><td>Linux</td></tr>
   <tr><td>Android APK</td><td><code>npm run android:apk</code></td><td>Android Studio, JDK 21</td></tr>

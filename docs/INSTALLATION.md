@@ -51,18 +51,44 @@ These versions use native HarmonyOS packages that must be signed for your device
 
 ## Windows
 
-**Download:** [Codexus Scan Setup for Windows](https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows.exe)
+Codexus Scan comes in two editions for Windows, each as an installer or a portable app that runs without installation.
 
-**Requires:** Windows 10 or 11, 64 bit
+<table>
+  <tr><th align="left">Your Windows</th><th align="left">Installer</th><th align="left">Portable app</th></tr>
+  <tr><td>Windows 10 and 11 (64 bit)</td><td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows.exe">Codexus Scan Setup</a></td><td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Portable-Windows.exe">Codexus Scan Portable</a></td></tr>
+  <tr><td>Windows 7 SP1, 8 and 8.1 (32 bit or 64 bit)</td><td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Setup-Windows-7-8.exe">Codexus Scan Classic Setup</a></td><td><a href="https://github.com/CodexusTechnologies/Codexus-Scan/releases/latest/download/Codexus-Scan-Portable-Windows-7-8.exe">Codexus Scan Classic Portable</a></td></tr>
+</table>
+
+Not sure which Windows you have? Press **Windows key + R**, type `winver` and press **Enter**.
+
+### Installer
 
 1. Run the setup file.
 2. If Microsoft Defender SmartScreen shows a blue window, click **More info** and then **Run anyway**.
 3. Choose where to install and click **Install**.
 4. Start Codexus Scan from the Start menu or the desktop shortcut.
 
-**Camera:** Codexus Scan works with built in laptop cameras and USB webcams. If the camera does not appear, open **Settings, Privacy and security, Camera** and make sure desktop apps are allowed.
+The classic installer contains both the 32 bit and 64 bit app and installs the right one automatically.
 
-**Uninstall:** use **Settings, Apps, Installed apps, Codexus Scan, Uninstall**.
+### Portable app
+
+1. Save the portable file anywhere you like, for example your Desktop or a USB drive.
+2. Double click it to start Codexus Scan. Nothing is installed and no administrator rights are needed.
+
+The classic portable app is a 32 bit build, so it runs on every Windows version from 7 to 11.
+
+### Windows 7 notes
+
+* Windows 7 needs **Service Pack 1**. If the app does not start, install SP1 and the latest updates from Windows Update.
+* Very old webcams without Windows 7 drivers cannot be used for scanning, but importing photos always works.
+
+### Camera
+
+Codexus Scan works with built in laptop cameras and USB webcams. On Windows 10 and 11, if the camera does not appear, open **Settings, Privacy and security, Camera** and make sure desktop apps are allowed.
+
+### Uninstall
+
+Use **Settings, Apps, Installed apps** on Windows 10 and 11, or **Control Panel, Programs and Features** on Windows 7 and 8. The portable app is removed simply by deleting its file.
 
 ## macOS
 

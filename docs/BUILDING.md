@@ -73,12 +73,13 @@ Open the `harmonyos` folder in DevEco Studio, set up signing in **File, Project 
 
 ```bash
 npm run desktop       # run the desktop app locally
-npm run dist:win      # release/Codexus-Scan-Setup-Windows.exe
+npm run dist:win      # Windows 10 and 11: installer and portable app
+npm run dist:win7     # Windows 7, 8 and 8.1: classic installer (32 and 64 bit) and portable app
 npm run dist:mac      # release/Codexus-Scan-macOS.dmg
 npm run dist:linux    # release/Codexus-Scan-Linux.AppImage
 ```
 
-The desktop shell is in `desktop/` and the packaging settings are in `electron-builder.yml`.
+The desktop shell is in `desktop/`. Packaging settings are in `electron-builder.yml`, and in `electron-builder-classic.yml` for the Windows 7 and 8 edition, which uses Electron 22, the last runtime that supports those Windows versions.
 
 ## Automatic releases
 

@@ -1,6 +1,6 @@
 ## Codexus Scan
 
-The smart document scanner by Codexus Technologies, now available on Android, iPhone and iPad, HarmonyOS, Windows, macOS and Linux.
+The smart document scanner by Codexus Technologies, now available on Android, iPhone and iPad, HarmonyOS, Windows 7 to 11, macOS and Linux.
 
 ### Highlights
 
@@ -18,7 +18,8 @@ The smart document scanner by Codexus Technologies, now available on Android, iP
 * **Android** and **HarmonyOS 2 to 4:** `Codexus-Scan-Android.apk`
 * **iPhone and iPad:** `Codexus-Scan-iOS.ipa`
 * **HarmonyOS NEXT and 5:** `Codexus-Scan-HarmonyOS-Project.zip`
-* **Windows:** `Codexus-Scan-Setup-Windows.exe`
+* **Windows 10 and 11:** `Codexus-Scan-Setup-Windows.exe` or the portable `Codexus-Scan-Portable-Windows.exe`
+* **Windows 7, 8 and 8.1 (32 or 64 bit):** `Codexus-Scan-Setup-Windows-7-8.exe` or the portable `Codexus-Scan-Portable-Windows-7-8.exe`
 * **Mac:** `Codexus-Scan-macOS.dmg`
 * **Linux:** `Codexus-Scan-Linux.AppImage`
 * **Google Play publishing:** `Codexus-Scan-Android-PlayStore.aab`

@@ -1,6 +1,6 @@
 {
   "name": "codexus-scan",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Codexus Scan: the smart document scanner by Codexus Technologies",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -15,7 +15,8 @@
     "android:sync": "npm run build && npx cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease",
     "ios:sync": "npm run build && npx cap sync ios",
-    "harmony:sync": "npm run build && node scripts/sync-harmony.mjs"
+    "harmony:sync": "npm run build && node scripts/sync-harmony.mjs",
+    "dist:win7": "npm run build && electron-builder --win --config electron-builder-classic.yml --publish never"
   },
   "repository": {
     "type": "git",
