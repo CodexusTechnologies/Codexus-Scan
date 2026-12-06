@@ -7,8 +7,8 @@ android {
         applicationId "tech.codexus.scan"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("CODEXUS_VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("CODEXUS_VERSION_NAME") ?: "1.0.0"
+        versionCode = (System.getenv("CODEXUS_VERSION_CODE") ?: "1").toInteger()
+        versionName = System.getenv("CODEXUS_VERSION_NAME") ?: "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -21,16 +21,16 @@ android {
             // Provided by CI secrets. Without them the release build is signed with the debug key so it still installs.
             def ks = System.getenv("CODEXUS_KEYSTORE_PATH")
             if (ks && file(ks).exists()) {
-                storeFile file(ks)
-                storePassword System.getenv("CODEXUS_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("CODEXUS_KEY_ALIAS")
-                keyPassword System.getenv("CODEXUS_KEY_PASSWORD")
+                storeFile = file(ks)
+                storePassword = System.getenv("CODEXUS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CODEXUS_KEY_ALIAS")
+                keyPassword = System.getenv("CODEXUS_KEY_PASSWORD")
             }
         }
     }
     buildTypes {
         release {
-            signingConfig (System.getenv("CODEXUS_KEYSTORE_PATH") ? signingConfigs.release : signingConfigs.debug)
+            signingConfig = System.getenv("CODEXUS_KEYSTORE_PATH") ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
