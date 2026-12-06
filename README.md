@@ -392,11 +392,7 @@ npm run dev            # open the scanner in your browser
   <tr><td>HarmonyOS</td><td><code>npm run harmony:sync</code> then open <code>harmonyos</code></td><td>DevEco Studio 5</td></tr>
 </table>
 
-Publishing a release is one command:
-
-```bash
-git tag v1.0.1 && git push origin v1.0.1
-```
+Publishing a release is automatic: raise the version in `package.json`, push to `main`, and every installer appears on the Releases page.
 
 The full guide, including signing and store publishing, is in [docs/BUILDING.md](docs/BUILDING.md).
 

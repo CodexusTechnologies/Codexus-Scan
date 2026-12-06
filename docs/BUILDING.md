@@ -82,14 +82,17 @@ The desktop shell is in `desktop/` and the packaging settings are in `electron-b
 
 ## Automatic releases
 
-The workflow in `.github/workflows/release.yml` runs on every push to `main` and on every pull request, and uploads all installers as build artifacts. When you push a version tag it also publishes a GitHub Release:
+The workflow in `.github/workflows/release.yml` runs on every push to `main` and on every pull request, and uploads all installers as build artifacts.
+
+Publishing is automatic. When `main` contains a version number in `package.json` that has not been released yet, the workflow creates the tag and the GitHub Release with every installer attached. To ship a new version:
 
 ```bash
 npm version 1.1.0 --no-git-tag-version
 git commit -am "Codexus Scan 1.1.0"
-git tag v1.1.0
-git push origin main v1.1.0
+git push origin main
 ```
+
+Pushing a tag such as `v1.1.0` also works.
 
 Update `docs/RELEASE_NOTES.md` before tagging, because its text becomes the release description.
 
