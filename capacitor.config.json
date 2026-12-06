@@ -1,0 +1,23 @@
+{
+  "appId": "tech.codexus.scan",
+  "appName": "Codexus Scan",
+  "webDir": "dist",
+  "backgroundColor": "#ffffff",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Codexus Scan"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": false,
+      "backgroundColor": "#ffffff",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    }
+  }
+}

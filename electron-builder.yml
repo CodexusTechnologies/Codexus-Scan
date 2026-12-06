@@ -1,0 +1,57 @@
+appId: tech.codexus.scan
+productName: Codexus Scan
+copyright: Copyright 2026 Codexus Technologies
+directories:
+  output: release
+  buildResources: desktop/build
+files:
+  - dist/**/*
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - desktop/build/icon.png
+  - package.json
+  - '!node_modules/**/*'
+asar: true
+npmRebuild: false
+win:
+  icon: desktop/build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Codexus-Scan-Setup-Windows.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Codexus Scan
+  installerIcon: desktop/build/icon.ico
+  uninstallerIcon: desktop/build/icon.ico
+mac:
+  icon: desktop/build/icon.icns
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [universal]
+  artifactName: Codexus-Scan-macOS.${ext}
+  hardenedRuntime: true
+  entitlements: desktop/entitlements.mac.plist
+  entitlementsInherit: desktop/entitlements.mac.plist
+  extendInfo:
+    NSCameraUsageDescription: Codexus Scan uses the camera to scan documents, ID cards and QR codes.
+dmg:
+  title: Codexus Scan
+  contents:
+    - x: 140
+      y: 190
+    - x: 400
+      y: 190
+      type: link
+      path: /Applications
+linux:
+  icon: desktop/build/icon.png
+  category: Office
+  target: [AppImage]
+  artifactName: Codexus-Scan-Linux.${ext}
+publish: null

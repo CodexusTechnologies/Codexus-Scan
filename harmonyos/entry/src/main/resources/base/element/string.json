@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Codexus Scan document scanner" },
+    { "name": "ability_desc", "value": "Scan documents, extract text and create PDFs" },
+    { "name": "app_name", "value": "Codexus Scan" },
+    { "name": "camera_reason", "value": "The camera is used to scan documents, ID cards and QR codes." }
+  ]
+}
