@@ -2,7 +2,7 @@ import { h, iconEl, iconBtn, btn, toast, busy, sheet, confirmDialog, promptDialo
 import * as db from '../lib/db.js';
 import { touchDoc, processPage, settings, safeName, duplicateDocument } from '../lib/services.js';
 import { recognize, OCR_LANGUAGES } from '../lib/ocr.js';
-import { copyText, saveFile } from '../lib/platform.js';
+import { copyText, saveFiles } from '../lib/platform.js';
 import { go, back } from '../router.js';
 import { openExport } from './export.js';
 import { importImages } from './home.js';
@@ -176,7 +176,7 @@ export default function documentView(root, params) {
       area, stats,
       h('div', { class: 'row gap wrap' },
         btn('Copy text', 'copy', async () => { await copyText(area.value); toast('Text copied'); }, 'ghost'),
-        btn('Save as TXT', 'download', () => saveFile(new Blob([area.value], { type: 'text/plain' }), safeName(doc.name) + '.txt'), 'ghost'))), { wide: true });
+        btn('Save as TXT', 'download', async () => { const r = await saveFiles([{ blob: new Blob([area.value], { type: 'text/plain' }), filename: safeName(doc.name) + '.txt' }]); if (r.ok) toast('Saved' + (r.where ? ' to ' + r.where : ''), 'ok'); }, 'ghost'))), { wide: true });
     if (targets.some((p) => !p.ocr)) run(false);
   }
 

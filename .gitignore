@@ -16,3 +16,7 @@ ios/DerivedData/
 harmonyos/**/build/
 harmonyos/**/oh_modules/
 harmonyos/.hvigor/
+src/public/vendor/
+tests/data
+tests/vendor
+tests/ocr

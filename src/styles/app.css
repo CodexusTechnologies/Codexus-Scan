@@ -355,3 +355,15 @@ input[type='range'] { accent-color: var(--cyan); width: 100%; }
   .tools { grid-template-columns: repeat(6, 1fr); }
   .tool { flex-direction: column; align-items: flex-start; }
 }
+
+/* auto capture progress ring around the shutter */
+.shutter { position: relative; --p: 0; }
+.shutter::before {
+  content: ''; position: absolute; inset: -8px; border-radius: 50%;
+  background: conic-gradient(var(--cyan) calc(var(--p) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  transition: background .1s linear;
+}
+.cam-overlay polygon { transition: none; }
+.crop-mid { fill: #fff; stroke: var(--cyan); stroke-width: 3; cursor: grab; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }

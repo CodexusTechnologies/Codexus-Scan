@@ -1,5 +1,6 @@
 import { h, iconEl, iconBtn, toast, pickFiles, sheet, btn } from '../lib/ui.js';
-import { detectDocument } from '../lib/detect.js';
+import { detectDocumentDetailed, initDetector, sharpness } from '../lib/detect.js';
+import { AutoCapture, HINTS, frameSignature } from '../lib/autocapture.js';
 import { prepareImage, settings, saveSettings } from '../lib/services.js';
 import { scanQR, classifyQR } from '../lib/qr.js';
 import { copyText, openExternal } from '../lib/platform.js';
@@ -17,8 +18,12 @@ const MODES = [
 export default function camera(root, params) {
   let mode = params.mode || 'single';
   let stream = null, track = null, torch = false;
-  let raf = 0, lastDetect = 0, stableCount = 0, lastQuad = null, capturing = false, qrPaused = false;
+  let raf = 0, timer = 0, alive = true, capturing = false, qrPaused = false;
+  let liveQuad = null, shownQuad = null, lastFound = 0, state = 'searching';
+  const auto = new AutoCapture();
+  const sigCanvas = document.createElement('canvas');
   const captured = [];
+  initDetector();
 
   const video = h('video', { class: 'cam-video', playsinline: true, muted: true, autoplay: true });
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -35,9 +40,9 @@ export default function camera(root, params) {
   const stackImg = h('img', { alt: '' });
   const stack = h('button', { class: 'cam-stack', type: 'button', onClick: finish, 'aria-label': 'Review captures' }, stackImg, stackCount);
   const doneBtn = h('button', { class: 'cam-done', type: 'button', onClick: finish }, iconEl('check', 22), h('span', {}, 'Done'));
-  const shutter = h('button', { class: 'shutter', type: 'button', 'aria-label': 'Capture', onClick: () => capture() }, h('i'));
+  const shutter = h('button', { class: 'shutter', type: 'button', 'aria-label': 'Capture', onClick: () => capture(true) }, h('i'));
   const autoBtn = iconBtn('auto', 'Auto capture', () => {
-    settings.autoCapture = !settings.autoCapture; saveSettings(); syncTop();
+    settings.autoCapture = !settings.autoCapture; saveSettings(); syncTop(); auto.reset(); updateHint();
     toast(settings.autoCapture ? 'Auto capture on' : 'Auto capture off');
   }, 'on-dark');
   const torchBtn = iconBtn('flash', 'Flash', toggleTorch, 'on-dark');
@@ -56,7 +61,7 @@ export default function camera(root, params) {
   }
   function setMode(m) {
     if (captured.length && m !== mode) { toast('Finish the current capture first'); return; }
-    mode = m; drawModes(); syncTop(); updateHint();
+    mode = m; auto.reset(); drawModes(); syncTop(); updateHint();
   }
   function syncTop() {
     autoBtn.classList.toggle('active', settings.autoCapture);
@@ -66,9 +71,12 @@ export default function camera(root, params) {
   }
   function updateHint(text) {
     if (text) { hint.textContent = text; return; }
-    if (mode === 'qr') hint.textContent = 'Align the QR code inside the frame';
-    else if (mode === 'id') hint.textContent = captured.length ? 'Now flip the card and capture the back' : 'Capture the front of the ID card';
-    else hint.textContent = settings.autoCapture ? 'Hold steady, capturing automatically' : 'Point at a document and tap the shutter';
+    if (mode === 'qr') { hint.textContent = 'Align the QR code inside the frame'; return; }
+    if (mode === 'id' && state !== 'waitNext' && (state === 'searching' || !settings.autoCapture)) {
+      hint.textContent = captured.length ? 'Now flip the card and capture the back' : 'Capture the front of the ID card';
+      return;
+    }
+    hint.textContent = state === 'waitNext' && mode === 'id' ? 'Flip the card to the back' : HINTS[state] || HINTS.searching;
   }
 
   const view = h('div', { class: 'view camera' },
@@ -95,12 +103,18 @@ export default function camera(root, params) {
         audio: false,
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } }
       });
+      if (!alive) { stream.getTracks().forEach((t) => t.stop()); return; }
       video.srcObject = stream;
       await video.play().catch(() => {});
       track = stream.getVideoTracks()[0];
       const caps = track.getCapabilities ? track.getCapabilities() : {};
       torchBtn.style.display = caps.torch ? '' : 'none';
-      loop();
+      // Keep the camera focusing continuously where supported (sharper text).
+      if (caps.focusMode && caps.focusMode.includes('continuous')) {
+        track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      }
+      detectLoop();
+      drawLoop();
     } catch (e) {
       console.warn('camera', e);
       fallback.classList.remove('hidden');
@@ -128,48 +142,91 @@ export default function camera(root, params) {
     return q.map(([x, y]) => [(x * dw + ox) / sw, (y * dh + oy) / sh]);
   }
 
-  function loop(t = 0) {
-    raf = requestAnimationFrame(loop);
-    if (capturing || !video.videoWidth) return;
-    if (mode === 'qr') {
-      setPoly(null);
-      if (qrPaused || t - lastDetect < 180) return;
-      lastDetect = t;
-      const data = scanQR(video);
-      if (data) showQR(data);
-      return;
+  // Detection runs as fast as the device allows without blocking the preview.
+  function detectLoop() {
+    if (!alive) return;
+    const t0 = performance.now();
+    if (!capturing && video.videoWidth) {
+      if (mode === 'qr') {
+        liveQuad = null;
+        if (!qrPaused) { const data = scanQR(video); if (data) showQR(data); }
+      } else {
+        const r = detectDocumentDetailed(video, { work: 400, refine: false, prior: liveQuad });
+        const now = performance.now();
+        if (r) { liveQuad = r.quad; lastFound = now; } else if (now - lastFound > 300) liveQuad = null;
+        const steadying = state === 'steadying' || state === 'focusing';
+        const result = auto.update(now, r ? r.quad : null, {
+          auto: settings.autoCapture,
+          sharpness: r && steadying ? sharpness(video) : null,
+          signature: auto.armed ? null : frameSignature(video, sigCanvas)
+        });
+        setState(result.state, result.progress);
+        if (result.fire) capture(false);
+      }
     }
-    if (t - lastDetect < 140) return;
-    lastDetect = t;
-    const q = detectDocument(video);
-    if (!q) { setPoly(null); stableCount = 0; lastQuad = null; overlay.classList.remove('locked'); return; }
-    setPoly(mapToView(q));
-    const moved = lastQuad ? Math.max(...q.map((p, i) => Math.hypot(p[0] - lastQuad[i][0], p[1] - lastQuad[i][1]))) : 1;
-    stableCount = moved < 0.018 ? stableCount + 1 : 0;
-    lastQuad = q;
-    overlay.classList.toggle('locked', stableCount > 4);
-    if (settings.autoCapture && stableCount >= 11) { stableCount = 0; capture(); }
+    const spent = performance.now() - t0;
+    timer = setTimeout(detectLoop, Math.max(50, Math.min(250, spent * 1.2)));
   }
 
-  async function capture() {
+  // The outline glides smoothly toward the latest detection.
+  function drawLoop() {
+    if (!alive) return;
+    raf = requestAnimationFrame(drawLoop);
+    if (!liveQuad || mode === 'qr' || !video.videoWidth) { shownQuad = null; setPoly(null); return; }
+    const target = mapToView(liveQuad);
+    shownQuad = shownQuad ? shownQuad.map((p, i) => [p[0] + (target[i][0] - p[0]) * 0.45, p[1] + (target[i][1] - p[1]) * 0.45]) : target;
+    setPoly(shownQuad);
+  }
+
+  function setState(next, progress = 0) {
+    if (next !== state) { state = next; updateHint(); }
+    overlay.classList.toggle('locked', next === 'steadying' && progress > 0.4 || next === 'ready' || next === 'focusing');
+    shutter.style.setProperty('--p', settings.autoCapture && mode !== 'qr' ? progress : 0);
+  }
+
+  /** Full resolution still: a real photo where the camera supports it, otherwise the video frame. */
+  async function grabStill() {
+    const frame = document.createElement('canvas');
+    frame.width = video.videoWidth; frame.height = video.videoHeight;
+    frame.getContext('2d').drawImage(video, 0, 0);
+    let photo = null;
+    const android = /Android/i.test(navigator.userAgent);
+    if (android && 'ImageCapture' in window && track) {
+      try {
+        const blob = await Promise.race([new window.ImageCapture(track).takePhoto(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))]);
+        photo = await createImageBitmap(blob);
+      } catch { photo = null; }
+    }
+    return { frame, photo };
+  }
+
+  async function capture(manual) {
     if (capturing || !video.videoWidth) return;
     capturing = true;
+    const quadAtShot = liveQuad;
+    const signature = frameSignature(video, sigCanvas);
     flashFx.classList.remove('go'); void flashFx.offsetWidth; flashFx.classList.add('go');
+    if (navigator.vibrate) navigator.vibrate(30);
     try {
-      const c = document.createElement('canvas');
-      c.width = video.videoWidth; c.height = video.videoHeight;
-      c.getContext('2d').drawImage(video, 0, 0);
-      const pending = await prepareImage(c);
+      const { frame, photo } = await grabStill();
+      let pending = null;
+      if (photo) {
+        const sameShape = Math.abs(photo.width / photo.height - frame.width / frame.height) < 0.01;
+        pending = await prepareImage(photo, { prior: sameShape ? quadAtShot : null });
+        if (!pending.detected && !sameShape) pending = null; // fall back to the video frame
+      }
+      if (!pending) pending = await prepareImage(frame, { prior: quadAtShot });
       captured.push(pending);
       stackImg.src = URL.createObjectURL(pending.original);
       drawStack();
-      if (navigator.vibrate) navigator.vibrate(30);
+      auto.markCaptured(quadAtShot || pending.quad, signature, performance.now());
       if (mode === 'single' || params.single) return finish();
       if (mode === 'id' && captured.length >= 2) return finish();
-      updateHint(mode === 'batch' ? `${captured.length} captured. Keep going or tap Done` : null);
-      setTimeout(() => { if (mode === 'batch') updateHint(); }, 1800);
+      setState('waitNext');
+    } catch (e) {
+      console.error(e); toast('Capture failed, please try again');
     } finally {
-      setTimeout(() => { capturing = false; }, 900);
+      capturing = false;
     }
   }
 
@@ -194,7 +251,8 @@ export default function camera(root, params) {
 
   start();
   return () => {
-    cancelAnimationFrame(raf);
+    alive = false;
+    cancelAnimationFrame(raf); clearTimeout(timer);
     if (stream) stream.getTracks().forEach((t) => t.stop());
   };
 }

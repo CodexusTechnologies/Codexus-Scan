@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Codexus Scan OCR harness</title>
+<body>
+<script type="module">
+import { recognize } from '../src/lib/ocr.js';
+window.runOCR = async (url) => {
+  const blob = await (await fetch(url)).blob();
+  const t = performance.now();
+  const r = await recognize(blob, 'eng');
+  return { ms: Math.round(performance.now() - t), text: r.text, confidence: r.confidence, words: r.words.length, orientation: r.orientation };
+};
+window.ready = true;
+</script>

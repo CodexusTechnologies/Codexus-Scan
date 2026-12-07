@@ -1,6 +1,7 @@
 import { h, iconEl, btn, toast, busy, sheet } from '../lib/ui.js';
 import { buildPDF, buildLongImage, PAGE_SIZES, QUALITY } from '../lib/pdf.js';
-import { saveFile, shareFile } from '../lib/platform.js';
+import { saveFiles, shareFiles } from '../lib/platform.js';
+import { renderPage, toBlob } from '../lib/imaging.js';
 import { recognize } from '../lib/ocr.js';
 import { settings, safeName, saveSettings } from '../lib/services.js';
 import * as db from '../lib/db.js';
@@ -84,10 +85,11 @@ export function openExport(doc, pages) {
         for (let i = 0; i < pages.length; i++) {
           let blob = pages[i].image;
           if (format === 'png') {
-            const { loadImage, fit, toBlob } = await import('../lib/imaging.js');
-            blob = await toBlob(fit(await loadImage(blob), 4000), 'image/png');
+            // PNG is rendered fresh from the original photo so it is truly lossless.
+            b.update(`Rendering page ${i + 1} of ${pages.length}`, i / pages.length);
+            blob = await toBlob(await renderPage(pages[i]), 'image/png');
           }
-          out.push({ blob, filename: pages.length > 1 ? `${base} ${i + 1}.${format}` : `${base}.${format}` });
+          out.push({ blob, filename: pages.length > 1 ? `${base} page ${i + 1}.${format}` : `${base}.${format}` });
         }
         return out;
       }
@@ -104,19 +106,35 @@ export function openExport(doc, pages) {
     } finally { b.done(); }
   }
 
+  const zipNameFor = () => `${safeName(name.value)} ${format.toUpperCase()}.zip`;
+
   async function doSave() {
     try {
       const files = await produce();
-      for (const f of files) await saveFile(f.blob, f.filename);
-      toast(files.length > 1 ? `${files.length} files saved` : 'Saved ' + files[0].filename, 'ok');
+      const r = await saveFiles(files, { zipName: zipNameFor() });
+      if (r.cancelled) return;
+      if (!r.ok) { toast('Could not save the file'); return; }
+      const what = files.length > 1 ? `${files.length} files` : files[0].filename;
+      toast(`Saved ${what}${r.where ? ' to ' + r.where : ''}`, 'ok');
       close();
-    } catch (e) { console.error(e); toast('Export failed'); }
+    } catch (e) { console.error(e); toast('Export failed: ' + (e && e.message ? e.message : 'unknown error')); }
   }
+
   async function doShare() {
     try {
       const files = await produce();
-      await shareFile(files[0].blob, files[0].filename);
-    } catch (e) { console.error(e); toast('Sharing failed'); }
+      const r = await shareFiles(files, { zipName: zipNameFor() });
+      if (r.needsTap) {
+        // The browser needs a fresh tap after preparing the file.
+        const done = sheet('Your file is ready', h('div', { class: 'dialog-body' },
+          h('p', {}, files.length > 1 ? `${files.length} files are ready to share.` : `${files[0].filename} is ready to share.`),
+          h('div', { class: 'row end gap' },
+            btn('Save instead', 'download', async () => { done(); await saveFiles(files, { zipName: zipNameFor() }); }, 'ghost'),
+            btn('Share now', 'share', async () => { done(); await shareFiles(files, { zipName: zipNameFor() }); }, 'primary'))));
+        return;
+      }
+      if (r.saved && r.ok) toast(`Saved${r.where ? ' to ' + r.where : ''}`, 'ok');
+    } catch (e) { console.error(e); toast('Sharing failed: ' + (e && e.message ? e.message : 'unknown error')); }
   }
 
   drawFormats(); drawOpts();

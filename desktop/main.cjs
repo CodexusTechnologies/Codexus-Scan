@@ -79,18 +79,68 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-ipcMain.handle('codexus:save-file', async (event, name, bytes) => {
+function uniquePath(dir, name) {
+  let p = path.join(dir, name);
+  if (!fs.existsSync(p)) return p;
+  const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
+  for (let i = 2; i < 1000; i++) { p = path.join(dir, `${base} ${i}${ext}`); if (!fs.existsSync(p)) return p; }
+  return path.join(dir, `${base} ${Date.now()}${ext}`);
+}
+
+// Saving: one dialog for a single file, one folder choice for several files.
+// CODEXUS_TEST_SAVE_DIR skips the dialogs (used by automated tests).
+ipcMain.handle('codexus:save-files', async (event, files) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  const ext = path.extname(name).slice(1) || 'pdf';
-  const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Save with Codexus Scan',
-    defaultPath: path.join(app.getPath('documents'), name),
-    filters: [{ name: ext.toUpperCase(), extensions: [ext] }]
-  });
-  if (canceled || !filePath) return null;
-  await fs.promises.writeFile(filePath, Buffer.from(bytes));
-  shell.showItemInFolder(filePath);
-  return filePath;
+  const testDir = process.env.CODEXUS_TEST_SAVE_DIR;
+  if (files.length === 1) {
+    const f = files[0];
+    const ext = path.extname(f.name).slice(1) || 'pdf';
+    let target = testDir ? uniquePath(testDir, f.name) : null;
+    if (!target) {
+      const { canceled, filePath } = await dialog.showSaveDialog(win, {
+        title: 'Save with Codexus Scan',
+        defaultPath: path.join(app.getPath('documents'), f.name),
+        filters: [{ name: ext.toUpperCase(), extensions: [ext] }]
+      });
+      if (canceled || !filePath) return null;
+      target = filePath;
+    }
+    await fs.promises.writeFile(target, Buffer.from(f.bytes));
+    if (!testDir) shell.showItemInFolder(target);
+    return target;
+  }
+  let dir = testDir;
+  if (!dir) {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: `Choose a folder for ${files.length} files`,
+      defaultPath: app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory']
+    });
+    if (canceled || !filePaths || !filePaths[0]) return null;
+    dir = filePaths[0];
+  }
+  let first = null;
+  for (const f of files) {
+    const target = uniquePath(dir, f.name);
+    await fs.promises.writeFile(target, Buffer.from(f.bytes));
+    first = first || target;
+  }
+  if (!testDir && first) shell.showItemInFolder(first);
+  return dir;
+});
+
+// Sharing: the native share menu on macOS.
+ipcMain.handle('codexus:share-files', async (event, files) => {
+  const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'codexus-share-'));
+  const paths = [];
+  for (const f of files) { const p = path.join(dir, f.name); await fs.promises.writeFile(p, Buffer.from(f.bytes)); paths.push(p); }
+  if (process.platform === 'darwin') {
+    const { ShareMenu } = require('electron');
+    new ShareMenu({ filePaths: paths }).popup({ window: BrowserWindow.fromWebContents(event.sender) });
+    return true;
+  }
+  shell.showItemInFolder(paths[0]);
+  return true;
 });
 
 ipcMain.handle('codexus:open-external', (_e, url) => {

@@ -50,7 +50,7 @@ export default function editor(root, params) {
     pending = requestAnimationFrame(async () => {
       const adj = { brightness: +bright.value, contrast: +contr.value };
       const c = applyFilter(base, page.filter, adj);
-      await drawStamps(c, page.stamps || []);
+      await drawStamps(c, page.stamps || [], page.rotation || 0);
       preview.width = c.width; preview.height = c.height;
       preview.getContext('2d').drawImage(c, 0, 0);
     });

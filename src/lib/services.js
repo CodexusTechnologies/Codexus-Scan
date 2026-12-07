@@ -1,7 +1,7 @@
 // Application services shared by all screens.
 import * as db from './db.js';
 import { renderPage, thumbnail, toBlob, loadImage, fit, canvasOf, warpPerspective, rotate, MAX_SIDE } from './imaging.js';
-import { detectDocument, insetQuad } from './detect.js';
+import { detectDocumentDetailed, initDetector, insetQuad } from './detect.js';
 
 export const settings = {
   defaultFilter: 'magic',
@@ -27,15 +27,25 @@ export function applyTheme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 
-/** Turns any image (File, Blob, canvas) into a pending page with an auto detected outline. */
-export async function prepareImage(source) {
+/**
+ * Turns any image (File, Blob, canvas, bitmap) into a pending page with an auto detected outline.
+ * prior: the outline seen in the live camera, used when the still photo is hard to read and
+ * to reject a detection that jumped to something else.
+ */
+export async function prepareImage(source, { prior = null } = {}) {
+  await initDetector();
   let canvas;
-  if (source instanceof HTMLCanvasElement) canvas = fit(source, MAX_SIDE);
+  if (source instanceof HTMLCanvasElement || (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)) canvas = fit(source, MAX_SIDE);
   else canvas = fit(await loadImage(source), MAX_SIDE);
   const blob = await toBlob(canvas, 'image/jpeg', 0.93);
-  // Captured photos get a high resolution pass for precise corners (the live preview uses a fast one).
-  const quad = detectDocument(canvas, 900) || insetQuad(0.02);
-  return { original: blob, quad, rotation: 0 };
+  const found = detectDocumentDetailed(canvas, { work: 900 });
+  let quad = found ? found.quad : null;
+  if (quad && prior) {
+    const moved = Math.max(...quad.map((p, i) => Math.hypot(p[0] - prior[i][0], p[1] - prior[i][1])));
+    if (moved > 0.08) quad = prior; // the still and the live view disagree: trust what the user saw
+  }
+  if (!quad && prior) quad = prior;
+  return { original: blob, quad: quad || insetQuad(0.02), rotation: 0, detected: !!found };
 }
 
 export async function processPage(page) {

@@ -2,6 +2,14 @@
 
 The smart document scanner by Codexus Technologies, now available on Android, iPhone and iPad, HarmonyOS, Windows 7 to 11, macOS and Linux.
 
+### New in 1.2.0
+
+* Much more accurate edge detection on every background
+* Smarter auto capture with a progress ring, focus check and no duplicate pages
+* Cleaner scans that remove shadows but keep shaded tables
+* Text recognition reads sideways and upside down pages
+* Saving and sharing reworked on every platform
+
 ### Highlights
 
 * Live edge detection with auto capture

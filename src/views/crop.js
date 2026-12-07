@@ -1,5 +1,5 @@
 import { h, iconEl, iconBtn, btn, toast, busy } from '../lib/ui.js';
-import { detectDocument, fullQuad, insetQuad } from '../lib/detect.js';
+import { detectDocument, initDetector, fullQuad, insetQuad } from '../lib/detect.js';
 import { loadImage, canvasOf, rotate, toBlob } from '../lib/imaging.js';
 import { createDocument, addPages, composeIdCard, processPage, touchDoc } from '../lib/services.js';
 import * as db from '../lib/db.js';
@@ -20,6 +20,13 @@ export default function crop(root, params) {
   const poly = document.createElementNS(svgNS, 'polygon');
   poly.setAttribute('class', 'crop-poly');
   svg.append(shade, poly);
+  // Edge handles move a whole side; corner handles move one corner.
+  const mids = [0, 1, 2, 3].map((i) => {
+    const r = document.createElementNS(svgNS, 'rect');
+    r.setAttribute('class', 'crop-mid'); r.setAttribute('width', 26); r.setAttribute('height', 26);
+    r.setAttribute('rx', 13); r.dataset.m = i;
+    svg.append(r); return r;
+  });
   const handles = [0, 1, 2, 3].map((i) => {
     const c = document.createElementNS(svgNS, 'circle');
     c.setAttribute('class', 'crop-handle'); c.setAttribute('r', 13); c.dataset.i = i;
@@ -81,12 +88,22 @@ export default function crop(root, params) {
     poly.setAttribute('points', q.map((p) => p.join(',')).join(' '));
     shade.setAttribute('d', `M0 0H${w}V${hh}H0Z M${q.map((p) => p.join(' ')).join(' L')} Z`);
     handles.forEach((c, i) => { c.setAttribute('cx', q[i][0]); c.setAttribute('cy', q[i][1]); });
+    mids.forEach((r, i) => {
+      const a = q[i], b = q[(i + 1) % 4];
+      r.setAttribute('x', (a[0] + b[0]) / 2 - 13); r.setAttribute('y', (a[1] + b[1]) / 2 - 13);
+    });
   }
 
   // dragging corners
-  let drag = -1;
+  let drag = -1, edge = -1, edgeStart = null;
   svg.addEventListener('pointerdown', (e) => {
     const i = e.target.dataset && e.target.dataset.i;
+    const m = e.target.dataset && e.target.dataset.m;
+    if (m != null) {
+      edge = +m; edgeStart = { pt: local(e), quad: items[index].quad.map((p) => p.slice()) };
+      svg.setPointerCapture(e.pointerId);
+      return;
+    }
     if (i == null) {
       // grab the closest corner if the touch is near one
       const pt = local(e); let best = -1, bd = 48;
@@ -99,8 +116,11 @@ export default function crop(root, params) {
     loupe.classList.add('show');
     move(e);
   });
-  svg.addEventListener('pointermove', (e) => { if (drag >= 0) move(e); });
-  const end = () => { drag = -1; loupe.classList.remove('show'); };
+  svg.addEventListener('pointermove', (e) => {
+    if (drag >= 0) move(e);
+    else if (edge >= 0) moveEdge(e);
+  });
+  const end = () => { drag = -1; edge = -1; loupe.classList.remove('show'); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 
   function local(e) {
@@ -124,7 +144,25 @@ export default function crop(root, params) {
     loupe.style.left = left + 'px';
   }
 
+  function moveEdge(e) {
+    // Slide the side along its normal so it stays parallel while dragging.
+    const [x, y] = local(e);
+    const w = parseFloat(canvas.style.width), hh = parseFloat(canvas.style.height);
+    const q0 = edgeStart.quad, i = edge, j = (edge + 1) % 4;
+    const ax = q0[i][0] * w, ay = q0[i][1] * hh, bx = q0[j][0] * w, by = q0[j][1] * hh;
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const nx = -(by - ay) / len, ny = (bx - ax) / len;
+    const d = (x - edgeStart.pt[0]) * nx + (y - edgeStart.pt[1]) * ny;
+    const q = q0.map((p) => p.slice());
+    for (const k of [i, j]) {
+      q[k] = [Math.min(1, Math.max(0, (q0[k][0] * w + nx * d) / w)), Math.min(1, Math.max(0, (q0[k][1] * hh + ny * d) / hh))];
+    }
+    items[index].quad = q;
+    draw();
+  }
+
   async function autoDetect() {
+    await initDetector();
     const q = detectDocument(img, 900);
     if (q) { items[index].quad = q; draw(); toast('Edges detected'); } else { items[index].quad = insetQuad(0.04); draw(); toast('No clear edges found, adjust manually'); }
   }

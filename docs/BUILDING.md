@@ -22,7 +22,7 @@ npm run dev       # live development server at http://localhost:5173
 npm run build     # production build in dist/
 ```
 
-`npm run build` also copies the offline OCR engine and the English language pack into the app (see `scripts/prepare-ocr.mjs`).
+`npm run build` also copies the offline OCR engine and the English language pack into the app (see `scripts/prepare-assets.mjs`).
 
 ## Android
 

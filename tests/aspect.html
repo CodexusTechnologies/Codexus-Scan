@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<body>
+<script type="module">
+import * as detect from '../src/lib/detect.js';
+import { estimateAspect, snapToPaper } from '../src/lib/imaging.js';
+window.runAspect = async (urls) => {
+  await detect.initDetector();
+  const out = [];
+  for (const u of urls) {
+    const img = new Image(); img.src = u; await img.decode();
+    const q = detect.detectDocument(img, 900);
+    if (!q) { out.push({ u, r: null }); continue; }
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const pts = q.map(([x, y]) => [x * W, y * H]);
+    const r = estimateAspect(pts, W, H);
+    out.push({ u, r, snapped: snapToPaper(r ?? 0) });
+  }
+  return out;
+};
+window.ready = true;
+</script>

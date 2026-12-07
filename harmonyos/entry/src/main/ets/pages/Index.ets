@@ -12,19 +12,29 @@ class CodexusBridge {
   }
 
   // Called from the web app with a base64 file. Lets the user choose where to save it.
+  // Returns 'pending' when the save dialog opened, or 'error' when the data was unusable.
   saveFile(name: string, base64: string): string {
-    const helper = new util.Base64Helper();
-    const bytes: Uint8Array = helper.decodeSync(base64);
-    const options = new picker.DocumentSaveOptions();
-    options.newFileNames = [name];
-    const savePicker = new picker.DocumentViewPicker(this.context);
-    savePicker.save(options).then((uris: string[]) => {
-      if (uris.length === 0) return;
-      const file = fs.openSync(uris[0], fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
-      fs.writeSync(file.fd, bytes.buffer);
-      fs.closeSync(file);
-    });
-    return name;
+    try {
+      const helper = new util.Base64Helper();
+      const bytes: Uint8Array = helper.decodeSync(base64);
+      const options = new picker.DocumentSaveOptions();
+      options.newFileNames = [name];
+      const savePicker = new picker.DocumentViewPicker(this.context);
+      savePicker.save(options).then((uris: string[]) => {
+        if (uris.length === 0) return;
+        const file = fs.openSync(uris[0], fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+        try {
+          fs.writeSync(file.fd, bytes.buffer);
+        } finally {
+          fs.closeSync(file);
+        }
+      }).catch((err: Error) => {
+        console.error('Codexus Scan save failed: ' + err.message);
+      });
+      return 'pending';
+    } catch (e) {
+      return 'error';
+    }
   }
 }
 

@@ -50,6 +50,7 @@ The smart document scanner by **Codexus Technologies**. Turn any paper into a cr
 * [Build from source](#build-from-source)
 * [Project structure](#project-structure)
 * [Roadmap](#roadmap)
+* [Quality and testing](#quality-and-testing)
 * [Support](#support)
 * [About Codexus Technologies](#about-codexus-technologies)
 
@@ -206,9 +207,9 @@ A quick photo of a page on a desk becomes a flat, bright, perfectly cropped scan
 
 ### Capture
 
-* **Live edge detection.** Codexus Edge AI outlines the page in real time as you aim the camera.
-* **Auto capture.** Hold steady and the photo is taken for you the moment the page is sharp and still.
-* **Batch scanning.** Capture a whole stack of pages in one go and review them together.
+* **Live edge detection.** Codexus Edge AI outlines the page in real time as you aim the camera, on white desks, wood, patterned cloth and busy tables alike.
+* **Smart auto capture.** A progress ring fills while you hold steady, and the photo is taken only when the whole page is in view, still and in focus.
+* **Batch scanning.** Capture a whole stack of pages in one go. After each page Codexus Scan waits for the next one, so no page is ever captured twice.
 * **ID card mode.** Scan the front and back of any card and get both sides on one A4 page at real card size, ready to print as a true copy.
 * **QR code reader.** Read links, WiFi details, contacts and text, with a history of past scans.
 * **Import from gallery or files.** Turn photos you already have into clean scans, or drag images straight onto the window on desktop.
@@ -218,15 +219,15 @@ A quick photo of a page on a desk becomes a flat, bright, perfectly cropped scan
 
 * **Automatic perspective correction** that turns an angled photo into a flat, straight page.
 * **True page proportions.** Codexus Scan measures the camera angle and restores the real shape of the paper, so a tilted photo of an A4 page comes out exactly A4, not squashed.
-* **Precise corner control** with a magnifier for pixel perfect cropping.
+* **Precise corner and edge control** with a magnifier for pixel perfect cropping, and edge handles to move a whole side at once.
 * **Six scan filters:** Original, Magic Color, Clean Light, Grayscale, Black and White, and Eco Print for saving ink.
-* **Shadow and uneven light removal** built into every filter, so pages come out bright and even.
+* **Shadow and uneven light removal** built into the filters, while shaded table cells, coloured boxes and photos on the page are kept.
 * **Brightness and contrast** fine tuning, rotation, and re cropping at any time.
 * **Apply one filter to every page** of a document in a single tap.
 
 ### Understand your documents
 
-* **Offline text recognition (OCR).** Extract text from any page without an internet connection. English is built in.
+* **Offline text recognition (OCR).** Extract text from any page without an internet connection. English is built in. Pages photographed sideways or upside down are read automatically.
 * **14 recognition languages** including Sinhala, Tamil, Hindi, Arabic, Chinese, Japanese, Korean, French, German, Spanish, Portuguese, Russian and Italian. Extra languages download once and then work offline.
 * **Searchable PDFs.** Every exported PDF can carry a hidden text layer, so you can search, select and copy words inside it.
 * **Copy text** or save it as a TXT file.
@@ -236,14 +237,14 @@ A quick photo of a page on a desk becomes a flat, bright, perfectly cropped scan
 * **Draw your signature** with natural, pressure aware ink in four colors. Saved signatures are one tap away next time.
 * **Initials, date stamp and Approved stamp** that you can drag and resize anywhere on the page.
 * **Watermarks** such as CONFIDENTIAL across every page of a PDF.
-* **Password protected PDFs** for sensitive paperwork.
+* **PDF password lock.** A password is needed to open the PDF. It uses the standard PDF password feature for everyday privacy; for highly confidential files, keep using your organisation's approved encryption tools.
 
 ### Share anywhere
 
 * **PDF, JPG, PNG, Long image and Text** export.
 * **Page sizes:** fit to scan, A4, A5, US Letter and US Legal. Fit to scan recognises A4, Letter and Legal pages automatically and exports them at the exact paper size, so they print at 100%.
 * **Three quality levels** from high quality to smallest file.
-* **Native sharing and saving** to email, chat apps, cloud drives and folders using each platform's own share sheet or save dialog.
+* **Save and share the native way.** On phones, Save keeps your file in Documents, Codexus Scan (the Files app on iPhone) and tells you where; Share sends every page to email, chat apps and cloud drives. On computers, several pages go to one folder you choose. In a browser, several pages arrive as one ZIP file.
 
 ### Organise
 
@@ -361,7 +362,7 @@ The desktop app gives you a spacious layout, your laptop or USB webcam as a scan
 
 ## How it works
 
-1. **Find.** Codexus Edge AI separates the page from the background, traces its outline and picks the four corners, many times per second while you aim.
+1. **Find.** Codexus Edge AI, built on OpenCV, looks at the photo several ways at once (edges, straight lines, brightness and paper colour), checks every possible outline for real edges on all four sides and a paper like inside, then fits each side to the exact paper edge.
 2. **Flatten.** The camera geometry is worked out from those corners to find the true proportions of the paper, then a perspective transform maps the page onto a perfect rectangle.
 3. **Clean.** The filter engine measures the paper's own lighting across the page and divides it out, which removes shadows and yellow tints before colors and ink are sharpened.
 4. **Read.** The built in OCR engine finds every word and its position, which powers text extraction and the invisible text layer inside searchable PDFs.
@@ -455,6 +456,17 @@ Codexus-Scan
 Ideas are welcome in [Issues](https://github.com/CodexusTechnologies/Codexus-Scan/issues).
 
 <br>
+
+## Quality and testing
+
+Every release of the scanning engine is measured, not guessed. The 1.2.0 audit used 60 test photos with exactly known page corners on hard backgrounds (white desks, light wood, patterned cloth, clutter, shadows), real phone photos and empty scenes:
+
+* Page outlines accurate to within 1% of the photo size went from 18 to 46 of 60, and real phone photos detected correctly went from 6 to 10 of 10.
+* Empty scenes are no longer mistaken for documents.
+* Auto capture takes exactly one photo per page and never repeats a page that stays in view.
+* Exports were checked on the web, on both desktop editions and with a simulated Android file system, including PDF page sizes, the searchable text layer, password lock and very large files.
+
+The test pages and full results are in [tests/README.md](tests/README.md).
 
 ## Support
 

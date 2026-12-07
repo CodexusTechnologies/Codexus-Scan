@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Codexus Scan filter harness</title>
+<body>
+<script type="module">
+// Runs the full scan pipeline (detect, flatten, filter) and returns JPEG data URLs and timings.
+import * as detect from '../src/lib/detect.js';
+import { loadImage, warpPerspective, applyFilter, fit } from '../src/lib/imaging.js';
+window.runPipeline = async (url, filters, maxSide = 2800) => {
+  await detect.initDetector();
+  const img = await loadImage(url);
+  const quad = detect.detectDocument(img, 900) || detect.insetQuad(0.02);
+  let t = performance.now();
+  const flat = warpPerspective(img, quad, maxSide);
+  const warpMs = performance.now() - t;
+  const out = { warpMs: Math.round(warpMs), size: [flat.width, flat.height], results: {} };
+  for (const f of filters) {
+    t = performance.now();
+    const c = applyFilter(flat, f, {});
+    const ms = performance.now() - t;
+    out.results[f] = { ms: Math.round(ms), data: fit(c, 900).toDataURL('image/jpeg', 0.85) };
+  }
+  return out;
+};
+window.ready = true;
+</script>

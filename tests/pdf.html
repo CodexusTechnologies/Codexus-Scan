@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Codexus Scan PDF harness</title>
+<body>
+<script type="module">
+import { recognize } from '../src/lib/ocr.js';
+import { buildPDF } from '../src/lib/pdf.js';
+import { loadImage } from '../src/lib/imaging.js';
+const b64 = (blob) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
+window.makePDF = async (urls, opts) => {
+  const pages = [];
+  for (const u of urls) {
+    const blob = await (await fetch(u)).blob();
+    const img = await loadImage(blob);
+    pages.push({ image: blob, ocr: await recognize(blob, 'eng'), width: img.naturalWidth, height: img.naturalHeight });
+  }
+  return b64(await buildPDF(pages, opts));
+};
+window.ready = true;
+</script>

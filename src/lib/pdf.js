@@ -77,33 +77,49 @@ export async function buildPDF(pages, opts = {}) {
     const dw = iw * scale, dh = ih * scale;
     const ox = (pw - dw) / 2, oy = (ph - dh) / 2;
 
-    // Invisible text layer makes the PDF searchable and selectable.
+    doc.addImage(dataUrl, 'JPEG', ox, oy, dw, dh, undefined, 'FAST');
+
+    // Invisible text layer makes the PDF searchable and selectable. Words keep their
+    // position and direction, also on pages whose text was read sideways.
     if (searchable && p.ocr && p.ocr.words && p.ocr.words.length) {
       const sx = dw / p.width, sy = dh / p.height;
       doc.setFont('helvetica', 'normal');
+      if (opts._showText) doc.setTextColor(230, 0, 40);
       for (const w of p.ocr.words) {
-        const b = w.bbox;
-        const hpt = Math.max(2, (b.y1 - b.y0) * sy);
-        const wpt = Math.max(1, (b.x1 - b.x0) * sx);
+        const angle = w.angle || 0;
+        const vertical = angle === 90 || angle === 270;
+        const size = (w.size ?? (w.bbox.y1 - w.bbox.y0)) * (vertical ? sx : sy);
+        const length = (w.length ?? (w.bbox.x1 - w.bbox.x0)) * (vertical ? sy : sx);
+        const hpt = Math.max(2, size);
         doc.setFontSize(hpt * 1.05);
         const tw = doc.getTextWidth(w.text) || 1;
-        doc.text(w.text, ox + b.x0 * sx, oy + b.y1 * sy - hpt * 0.15, {
-          renderingMode: 'invisible',
-          horizontalScale: wpt / tw
-        });
+        const base = w.base || [w.bbox.x0, w.bbox.y1];
+        // nudge the baseline up a little (descenders) in the direction of the text's "up"
+        const up = [[0, -1], [-1, 0], [0, 1], [1, 0]][(angle / 90) % 4];
+        const x = ox + base[0] * sx + up[0] * hpt * 0.15, y = oy + base[1] * sy + up[1] * hpt * 0.15;
+        doc.text(w.text, x, y, { renderingMode: opts._showText ? 'fill' : 'invisible', horizontalScale: Math.max(0.05, length / tw), angle });
       }
     }
 
-    doc.addImage(dataUrl, 'JPEG', ox, oy, dw, dh, undefined, 'FAST');
+    if (opts._showText) doc.setTextColor(0, 0, 0);
 
     if (watermark) {
       doc.saveGraphicsState();
       doc.setGState(new doc.GState({ opacity: 0.14 }));
       doc.setTextColor(2, 1, 129);
       doc.setFont('helvetica', 'bold');
-      const fs = Math.min(pw, ph) / Math.max(6, watermark.length * 0.62);
+      // Size the watermark from its measured width so it always fits inside the page.
+      const a = (35 * Math.PI) / 180;
+      doc.setFontSize(100);
+      const w100 = doc.getTextWidth(watermark) || 1, h100 = 100 * 0.75;
+      const k = Math.min((0.85 * pw) / (w100 * Math.cos(a) + h100 * Math.sin(a)), (0.85 * ph) / (w100 * Math.sin(a) + h100 * Math.cos(a)));
+      const fs = Math.min(140, 100 * k);
       doc.setFontSize(fs);
-      doc.text(watermark, pw / 2, ph / 2, { align: 'center', baseline: 'middle', angle: 35 });
+      // jsPDF rotates around the start point, so place the start so the text is centred.
+      const tw = (w100 * fs) / 100, th = (h100 * fs) / 100;
+      const x = pw / 2 - (tw / 2) * Math.cos(a) - (th / 2) * Math.sin(a);
+      const y = ph / 2 + (tw / 2) * Math.sin(a) - (th / 2) * Math.cos(a) + th * 0.35;
+      doc.text(watermark, x, y, { angle: 35 });
       doc.restoreGraphicsState();
     }
   }

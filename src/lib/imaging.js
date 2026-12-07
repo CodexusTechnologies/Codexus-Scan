@@ -199,54 +199,101 @@ export const FILTERS = [
   { id: 'eco', name: 'Eco Print' }
 ];
 
-/** Estimates the paper illumination so shadows and uneven light can be removed. */
-function backgroundMap(data, w, h) {
-  const f = 16;
-  const bw = Math.max(1, Math.ceil(w / f)), bh = Math.max(1, Math.ceil(h / f));
-  const bg = new Float32Array(bw * bh * 3);
+/**
+ * Estimates how the paper is lit so uneven light and soft shadows can be removed while real
+ * content (shaded table cells, coloured boxes, photos) is kept.
+ *  1. The page is split into blocks; each block's paper colour is its bright 90th percentile.
+ *  2. A smooth lighting surface (quadratic) is fitted to the brightest blocks, per channel.
+ *  3. A block only slightly darker than that surface is uneven light and is corrected locally;
+ *     a clearly darker block is content and keeps the smooth surface, so it is not washed out.
+ * The block map is then scaled up on the GPU, which keeps this fast on phones.
+ */
+function lightingMap(data, w, h, strong = true) {
+  const f = Math.max(12, Math.round(Math.max(w, h) / 48));
+  const bw = Math.max(2, Math.ceil(w / f)), bh = Math.max(2, Math.ceil(h / f));
+  const block = new Float32Array(bw * bh * 3);
+  const lum = new Float32Array(bw * bh);
   for (let by = 0; by < bh; by++) {
     for (let bx = 0; bx < bw; bx++) {
-      // brightest ~ 90th percentile inside the block represents paper
-      const lum = [];
-      const samples = [];
+      const L = [], idx = [];
       for (let y = by * f; y < Math.min(h, by * f + f); y += 2) {
         for (let x = bx * f; x < Math.min(w, bx * f + f); x += 2) {
           const i = (y * w + x) * 4;
-          lum.push(data[i] + data[i + 1] + data[i + 2]);
-          samples.push(i);
+          L.push(data[i] + data[i + 1] + data[i + 2]); idx.push(i);
         }
       }
-      const order = lum.map((v, i) => i).sort((a, b) => lum[a] - lum[b]);
-      const pick = samples[order[Math.floor(order.length * 0.9)]] ?? 0;
+      const order = L.map((v, i) => i).sort((a, b) => L[a] - L[b]);
+      const pick = idx[order[Math.floor(order.length * 0.9)]] ?? 0;
       const o = (by * bw + bx) * 3;
-      bg[o] = data[pick]; bg[o + 1] = data[pick + 1]; bg[o + 2] = data[pick + 2];
+      block[o] = data[pick]; block[o + 1] = data[pick + 1]; block[o + 2] = data[pick + 2];
+      lum[by * bw + bx] = (block[o] + block[o + 1] + block[o + 2]) / 3;
     }
   }
-  // smooth the map with a max then blur pass to bridge text regions
-  const sm = new Float32Array(bg.length);
-  for (let pass = 0; pass < 2; pass++) {
-    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) for (let k = 0; k < 3; k++) {
-      let s = 0, n = 0, mx = 0;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-        const yy = y + dy, xx = x + dx;
-        if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
-        const v = bg[(yy * bw + xx) * 3 + k]; s += v; n++; if (v > mx) mx = v;
+  // Robust quadratic fit to the upper envelope (paper), per channel.
+  const feats = (x, y) => [1, x, y, x * x, x * y, y * y];
+  const sorted = Array.from(lum).sort((a, b) => a - b);
+  const thr = sorted[Math.floor(sorted.length * 0.5)];
+  const surf = [0, 1, 2].map((ch) => {
+    let use = [];
+    for (let i = 0; i < lum.length; i++) if (lum[i] >= thr) use.push(i);
+    let coef = null;
+    for (let iter = 0; iter < 3; iter++) {
+      const A = Array.from({ length: 6 }, () => new Array(6).fill(0)), b = new Array(6).fill(0);
+      for (const i of use) {
+        const fx = feats((i % bw) / bw, Math.floor(i / bw) / bh), v = block[i * 3 + ch];
+        for (let r = 0; r < 6; r++) { b[r] += fx[r] * v; for (let c = 0; c < 6; c++) A[r][c] += fx[r] * fx[c]; }
       }
-      sm[(y * bw + x) * 3 + k] = pass === 0 ? mx * 0.6 + (s / n) * 0.4 : s / n;
+      for (let r = 0; r < 6; r++) A[r][r] += 1e-3;
+      coef = solve(A, b);
+      const next = use.filter((i) => {
+        const fx = feats((i % bw) / bw, Math.floor(i / bw) / bh);
+        const pred = fx.reduce((s, v, k) => s + v * coef[k], 0);
+        return block[i * 3 + ch] >= pred * 0.95;
+      });
+      if (next.length < 8) break;
+      use = next;
     }
-    bg.set(sm);
+    return coef;
+  });
+  // Strong mode: the local paper colour (with a 3 x 3 block maximum so text does not count)
+  // follows shadows closely. Strongly coloured or very dark blocks are content and keep the
+  // smooth surface. Gentle mode keeps everything that dips clearly below the smooth surface.
+  const dil = new Float32Array(block.length);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) for (let ch = 0; ch < 3; ch++) {
+    let m = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const yy = by + dy, xx = bx + dx;
+      if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
+      m = Math.max(m, block[(yy * bw + xx) * 3 + ch]);
+    }
+    dil[(by * bw + bx) * 3 + ch] = 0.5 * m + 0.5 * block[(by * bw + bx) * 3 + ch];
   }
-  return { bg, bw, bh, f };
-}
-
-function sampleBg(map, x, y, k) {
-  const { bg, bw, bh, f } = map;
-  const gx = Math.min(bw - 1.001, Math.max(0, x / f - 0.5)), gy = Math.min(bh - 1.001, Math.max(0, y / f - 0.5));
-  const x0 = gx | 0, y0 = gy | 0, ax = gx - x0, ay = gy - y0;
-  const x1 = Math.min(bw - 1, x0 + 1), y1 = Math.min(bh - 1, y0 + 1);
-  const a = bg[(y0 * bw + x0) * 3 + k], b = bg[(y0 * bw + x1) * 3 + k];
-  const c = bg[(y1 * bw + x0) * 3 + k], d = bg[(y1 * bw + x1) * 3 + k];
-  return (a + (b - a) * ax) * (1 - ay) + (c + (d - c) * ax) * ay;
+  const img = new ImageData(bw, bh);
+  for (let i = 0; i < bw * bh; i++) {
+    const fx = feats((i % bw) / bw, Math.floor(i / bw) / bh);
+    const sm = [0, 1, 2].map((ch) => Math.max(40, fx.reduce((s, v, k) => s + v * surf[ch][k], 0)));
+    const lo = [0, 1, 2].map((ch) => dil[i * 3 + ch]);
+    const satLocal = Math.max(...lo) - Math.min(...lo), satSmooth = Math.max(...sm) - Math.min(...sm);
+    const dip = (lo[0] + lo[1] + lo[2]) / (sm[0] + sm[1] + sm[2]);
+    let useLocal;
+    if (strong) useLocal = dip > 0.35 && satLocal - satSmooth < 45;
+    else useLocal = dip >= 0.86;
+    for (let ch = 0; ch < 3; ch++) img.data[i * 4 + ch] = Math.max(40, Math.min(255, useLocal ? lo[ch] : sm[ch]));
+    img.data[i * 4 + 3] = 255;
+  }
+  // Soften block edges, then scale up with smoothing.
+  const small = canvasOf(bw, bh);
+  small.getContext('2d').putImageData(img, 0, 0);
+  const soft = canvasOf(bw, bh);
+  const sctx = soft.getContext('2d');
+  if ('filter' in sctx) { sctx.filter = 'blur(1px)'; }
+  sctx.drawImage(small, 0, 0);
+  const big = canvasOf(w, h);
+  const bctx = big.getContext('2d', { willReadFrequently: true });
+  bctx.imageSmoothingEnabled = true;
+  bctx.imageSmoothingQuality = 'high';
+  bctx.drawImage(soft, 0, 0, w, h);
+  return bctx.getImageData(0, 0, w, h).data;
 }
 
 export function applyFilter(canvas, filter, { brightness = 0, contrast = 0 } = {}) {
@@ -257,84 +304,119 @@ export function applyFilter(canvas, filter, { brightness = 0, contrast = 0 } = {
   if (filter === 'original' && !brightness && !contrast) return out;
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
-  const needsBg = filter !== 'original';
-  const map = needsBg ? backgroundMap(d, w, h) : null;
+  const bg = filter !== 'original' ? lightingMap(d, w, h, filter !== 'clean') : null;
+  const local = filter === 'bw' ? localMean(d, bg, w, h) : null;
   const cf = (259 * (contrast * 1.2 + 255)) / (255 * (259 - contrast * 1.2));
   const bAdd = brightness * 1.1;
 
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      let r = d[i], g = d[i + 1], b = d[i + 2];
-      if (map) {
-        r = Math.min(255, (r / Math.max(40, sampleBg(map, x, y, 0))) * 255);
-        g = Math.min(255, (g / Math.max(40, sampleBg(map, x, y, 1))) * 255);
-        b = Math.min(255, (b / Math.max(40, sampleBg(map, x, y, 2))) * 255);
-      }
-      switch (filter) {
-        case 'magic': {
-          // deepen ink, lift paper, boost color
-          const l = 0.299 * r + 0.587 * g + 0.114 * b;
-          const sat = 1.35;
-          r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat;
-          r = curve(r); g = curve(g); b = curve(b);
-          break;
-        }
-        case 'clean':
-          r = curve(r, 0.6); g = curve(g, 0.6); b = curve(b, 0.6);
-          break;
-        case 'gray': {
-          const l = curve(0.299 * r + 0.587 * g + 0.114 * b, 0.7);
-          r = g = b = l; break;
-        }
-        case 'bw': {
-          const l = 0.299 * r + 0.587 * g + 0.114 * b;
-          const v = l < 175 ? Math.max(0, (l - 120) * 1.2) : 255;
-          r = g = b = l < 120 ? 0 : v; break;
-        }
-        case 'eco': {
-          const l = 0.299 * r + 0.587 * g + 0.114 * b;
-          const v = l > 200 ? 255 : 90 + l * 0.55;
-          r = g = b = v; break;
-        }
-        default: break;
-      }
-      if (contrast) { r = cf * (r - 128) + 128; g = cf * (g - 128) + 128; b = cf * (b - 128) + 128; }
-      if (brightness) { r += bAdd; g += bAdd; b += bAdd; }
-      d[i] = r; d[i + 1] = g; d[i + 2] = b;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    if (bg) {
+      r = Math.min(255, (r / bg[i]) * 255);
+      g = Math.min(255, (g / bg[i + 1]) * 255);
+      b = Math.min(255, (b / bg[i + 2]) * 255);
     }
+    switch (filter) {
+      case 'magic': {
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        const sat = 1.3;
+        r = curve(l + (r - l) * sat); g = curve(l + (g - l) * sat); b = curve(l + (b - l) * sat);
+        break;
+      }
+      case 'clean':
+        r = curve(r, 0.55); g = curve(g, 0.55); b = curve(b, 0.55);
+        break;
+      case 'gray': {
+        const l = curve(0.299 * r + 0.587 * g + 0.114 * b, 0.7);
+        r = g = b = l; break;
+      }
+      case 'bw': {
+        // Local threshold: ink is anything clearly darker than its own neighbourhood, so faint
+        // text stays black and large shaded areas do not turn into black blocks.
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        const m = Math.min(250, local[i >> 2]);
+        const t = Math.min(m * 0.83, 200);
+        const v = l <= t - 18 ? 0 : l >= t + 6 ? 255 : ((l - (t - 18)) / 24) * 255;
+        r = g = b = v; break;
+      }
+      case 'eco': {
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        // Lighter ink to save toner, with a smooth blend into white (no blotches).
+        const ink = 95 + l * 0.6;
+        const k = Math.min(1, Math.max(0, (l - 195) / 40));
+        const t = k * k * (3 - 2 * k);
+        r = g = b = Math.min(255, ink * (1 - t) + 255 * t); break;
+      }
+      default: break;
+    }
+    if (contrast) { r = cf * (r - 128) + 128; g = cf * (g - 128) + 128; b = cf * (b - 128) + 128; }
+    if (brightness) { r += bAdd; g += bAdd; b += bAdd; }
+    d[i] = r; d[i + 1] = g; d[i + 2] = b;
   }
   ctx.putImageData(img, 0, 0);
+  return out;
+}
+
+/** Local mean of the lighting corrected luminance (window about 1/30 of the page). */
+function localMean(d, bg, w, h) {
+  const n = w * h, L = new Float32Array(n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) {
+    L[j] = 0.299 * Math.min(255, (d[i] / bg[i]) * 255) + 0.587 * Math.min(255, (d[i + 1] / bg[i + 1]) * 255) + 0.114 * Math.min(255, (d[i + 2] / bg[i + 2]) * 255);
+  }
+  const r = Math.max(4, Math.round(Math.max(w, h) / 60));
+  const tmp = new Float32Array(n), out = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    let acc = 0; const row = y * w;
+    for (let x = -r; x <= r; x++) acc += L[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = acc / (2 * r + 1);
+      acc += L[row + Math.min(w - 1, x + r + 1)] - L[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let acc = 0;
+    for (let y = -r; y <= r; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = acc / (2 * r + 1);
+      acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
   return out;
 }
 
 // S curve that pushes paper to white and ink to rich black.
 function curve(v, strength = 1) {
   const n = Math.min(1, Math.max(0, v / 255));
-  const white = 0.86, black = 0.18 * strength;
+  // White point high enough that light shading and pale colours survive.
+  const white = 0.95, black = 0.16 * strength;
   let o = (n - black) / (white - black);
   o = Math.min(1, Math.max(0, o));
   o = o < 0.5 ? 2 * o * o : 1 - 2 * (1 - o) * (1 - o);
   return (n * (1 - strength) + o * strength) * 255;
 }
 
-/** Draws signature / text stamps. Positions are relative to the page (0..1). */
-export async function drawStamps(canvas, stamps = []) {
+/**
+ * Draws signature and stamp images. Positions are relative (0..1) to the page as it looked
+ * when the stamp was placed (stamp.rot quarter turns); if the page was rotated afterwards,
+ * the stamp turns with the page so it stays on the same spot of the document.
+ */
+export async function drawStamps(canvas, stamps = [], rotation = 0) {
   if (!stamps.length) return canvas;
   const ctx = canvas.getContext('2d');
   for (const s of stamps) {
-    if (s.type === 'image') {
-      const img = await loadImage(s.src);
-      const w = s.w * canvas.width;
-      const h = w * (img.naturalHeight / img.naturalWidth);
-      ctx.drawImage(img, s.x * canvas.width, s.y * canvas.height, w, h);
-    } else if (s.type === 'text') {
-      const size = s.size * canvas.width;
-      ctx.font = `600 ${size}px Manrope, system-ui, sans-serif`;
-      ctx.fillStyle = s.color || '#0b0b3b';
-      ctx.textBaseline = 'top';
-      ctx.fillText(s.text, s.x * canvas.width, s.y * canvas.height);
-    }
+    if (s.type !== 'image') continue;
+    const img = await loadImage(s.src);
+    const k = (((rotation - (s.rot ?? rotation)) % 4) + 4) % 4;
+    // size of the page when the stamp was placed
+    const ow = k % 2 ? canvas.height : canvas.width, oh = k % 2 ? canvas.width : canvas.height;
+    const sw = s.w * ow, sh = sw * (img.naturalHeight / img.naturalWidth);
+    let cx = s.x * ow + sw / 2, cy = s.y * oh + sh / 2, W = ow, H = oh;
+    for (let i = 0; i < k; i++) { const nx = H - cy, ny = cx; cx = nx; cy = ny; const t = W; W = H; H = t; }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((k * Math.PI) / 2);
+    ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+    ctx.restore();
   }
   return canvas;
 }
@@ -345,6 +427,6 @@ export async function renderPage(page, { maxSide = MAX_SIDE } = {}) {
   let c = warpPerspective(img, page.quad, maxSide);
   c = rotate(c, page.rotation || 0);
   c = applyFilter(c, page.filter || 'magic', page.adjust || {});
-  await drawStamps(c, page.stamps || []);
+  await drawStamps(c, page.stamps || [], page.rotation || 0);
   return c;
 }

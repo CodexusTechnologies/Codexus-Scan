@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Codexus Scan platform harness</title>
+<body>
+<script type="module">
+import { saveFiles, shareFiles, uniqueName } from '../src/lib/platform.js';
+import { makeZip } from '../src/lib/zip.js';
+window.api = { saveFiles, shareFiles, uniqueName, makeZip };
+window.ready = true;
+</script>

@@ -139,7 +139,7 @@ export default function sign(root, params) {
   async function apply() {
     if (!stamp) return toast('Add a signature or stamp first');
     const b = busy('Placing on page');
-    page.stamps = [...(page.stamps || []), { type: 'image', src: stamp.src, x: stamp.x, y: stamp.y, w: stamp.w }];
+    page.stamps = [...(page.stamps || []), { type: 'image', src: stamp.src, x: stamp.x, y: stamp.y, w: stamp.w, rot: page.rotation || 0 }];
     await processPage(page); await db.putPage(page); await touchDoc(await db.getDoc(page.docId));
     b.done(); toast('Signed', 'ok'); back();
   }
