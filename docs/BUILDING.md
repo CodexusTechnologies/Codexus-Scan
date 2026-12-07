@@ -115,6 +115,7 @@ Add these in **Settings, Secrets and variables, Actions** of the repository. Eve
   <tr><th align="left">What</th><th align="left">Where</th></tr>
   <tr><td>Colors, fonts, spacing</td><td><code>src/styles/app.css</code> (the variables at the top)</td></tr>
   <tr><td>App name and identifiers</td><td><code>capacitor.config.json</code>, <code>electron-builder.yml</code>, <code>harmonyos/AppScope/app.json5</code>, <code>package.json</code></td></tr>
-  <tr><td>Logo and app icon masters</td><td><code>assets/brand/</code></td></tr>
+  <tr><td>Company logo</td><td><code>assets/brand/</code></td></tr>
+  <tr><td>App icon (vector master and rendered masters)</td><td><code>assets/brand/app-icon/</code>; <code>python3 scripts/build-app-icon.py</code> rebuilds the SVG files, then render them at 1024 px to the matching PNG masters</td></tr>
   <tr><td>Every platform icon and splash screen</td><td>run <code>python3 scripts/generate-icons.py</code> after changing the masters</td></tr>
 </table>

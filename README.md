@@ -5,6 +5,9 @@
   <img src="assets/brand/codexus-technologies-logo-light.png" alt="Codexus Technologies" width="360">
 </picture>
 
+<br>
+<img src="assets/brand/app-icon/codexus-scan-icon-512.png" alt="Codexus Scan app icon" width="128">
+
 # Codexus Scan
 
 ### Scan anything. Share in seconds.
@@ -52,6 +55,7 @@ The smart document scanner by **Codexus Technologies**. Turn any paper into a cr
 * [Roadmap](#roadmap)
 * [Quality and testing](#quality-and-testing)
 * [Support](#support)
+* [Brand assets](#brand-assets)
 * [About Codexus Technologies](#about-codexus-technologies)
 
 <br>
@@ -475,6 +479,14 @@ The test pages and full results are in [tests/README.md](tests/README.md).
 * What is new: [CHANGELOG.md](CHANGELOG.md)
 
 <br>
+
+## Brand assets
+
+<img src="assets/brand/app-icon/codexus-scan-icon-512.png" alt="Codexus Scan app icon" width="96" align="left">
+
+The Codexus Scan icon shows a page inside a scanner frame with a scan line passing over it, on a fresh teal gradient, with the Codexus Technologies mark in the corner. The master is a vector file, so it stays sharp at every size: `assets/brand/app-icon/codexus-scan-icon.svg`. Every platform icon (Android adaptive and themed icons, iOS, macOS, Windows, Linux, HarmonyOS and the web) is generated from it with `python3 scripts/generate-icons.py`.
+
+<br clear="left">
 
 ## About Codexus Technologies
 

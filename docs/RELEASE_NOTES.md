@@ -2,6 +2,10 @@
 
 The smart document scanner by Codexus Technologies, now available on Android, iPhone and iPad, HarmonyOS, Windows 7 to 11, macOS and Linux.
 
+### New in 1.2.1
+
+* The new Codexus Scan app icon on every platform
+
 ### New in 1.2.0
 
 * Much more accurate edge detection on every background

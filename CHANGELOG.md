@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+* New Codexus Scan app icon on every platform, built as a sharp vector from the approved design
+* Android adaptive, round and Android 13 themed icons, iOS, macOS, Windows, Linux, HarmonyOS and web icons
+* Splash screens and the app header use the new icon
+
 ## 1.2.0: accuracy and export audit
 
 Edge detection

@@ -3,7 +3,7 @@ import * as db from '../lib/db.js';
 import { prepareImage, duplicateDocument, mergeDocuments } from '../lib/services.js';
 import { go } from '../router.js';
 import { openSettings } from './settings.js';
-import markUrl from '../assets/codexus-mark.png';
+import appIconUrl from '../assets/app-icon.png';
 
 export function importImages(files, params = {}) {
   const imgs = files.filter((f) => f.type.startsWith('image/'));
@@ -44,7 +44,7 @@ export default function home(root) {
 
   const view = h('div', { class: 'view home' },
     h('header', { class: 'topbar' },
-      h('div', { class: 'brand' }, h('img', { src: markUrl, alt: '', class: 'brand-mark' }),
+      h('div', { class: 'brand' }, h('img', { src: appIconUrl, alt: 'Codexus Scan', class: 'brand-mark' }),
         h('div', {}, h('div', { class: 'brand-name' }, 'Codexus ', h('b', {}, 'Scan')), h('div', { class: 'brand-sub' }, 'by Codexus Technologies'))),
       h('div', { class: 'row gap-s' }, iconBtn('settings', 'Settings', () => openSettings()))),
     h('main', { class: 'content' },
