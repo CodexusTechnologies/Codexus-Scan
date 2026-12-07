@@ -95,6 +95,7 @@ jobs:
     name: iOS app
     needs: web
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -124,6 +125,23 @@ jobs:
         with:
           name: ios
           path: out/*
+      - name: Attach to the release
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then TAG="$GITHUB_REF_NAME"; else TAG="v$(node -p "require('./package.json').version")"; fi
+          # wait up to 30 minutes for the release job to publish this version
+          for i in $(seq 1 60); do gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 30; done
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Release $TAG not found, skipping"; exit 0; fi
+          gh release upload "$TAG" out/Codexus-Scan-iOS.ipa --clobber --repo "$GITHUB_REPOSITORY"
+          # keep the checksum list complete
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir sums --repo "$GITHUB_REPOSITORY" || true
+          touch sums/SHA256SUMS.txt
+          grep -v "Codexus-Scan-iOS.ipa" sums/SHA256SUMS.txt > sums/new.txt || true
+          (cd out && shasum -a 256 Codexus-Scan-iOS.ipa) >> sums/new.txt
+          mv sums/new.txt sums/SHA256SUMS.txt
+          gh release upload "$TAG" sums/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
 
   harmonyos:
     name: HarmonyOS project
@@ -270,8 +288,10 @@ jobs:
 
   release:
     name: Publish release
-    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
-    needs: [android, ios, harmonyos, windows, windows-classic, macos, linux]
+    # Publishes every installer that built. It does not wait for the iOS build, which depends on
+    # GitHub's macOS capacity; that job attaches its file to this release by itself when it finishes.
+    if: always() && !cancelled() && needs.web.result == 'success' && github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+    needs: [web, android, harmonyos, windows, windows-classic, macos, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -293,12 +313,13 @@ jobs:
           fi
       - uses: actions/download-artifact@v5
         if: steps.ver.outputs.publish == 'true'
+        continue-on-error: true
         with:
           path: artifacts
       - name: Gather files
         if: steps.ver.outputs.publish == 'true'
         run: |
-          mkdir -p upload
+          mkdir -p upload artifacts
           find artifacts -type f \( -name "*.apk" -o -name "*.aab" -o -name "*.ipa" -o -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*HarmonyOS*.zip" \) -exec cp {} upload/ \;
           cd upload && sha256sum * > SHA256SUMS.txt && ls -la
       - uses: softprops/action-gh-release@v2

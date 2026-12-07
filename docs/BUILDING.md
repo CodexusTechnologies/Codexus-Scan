@@ -95,6 +95,8 @@ git push origin main
 
 Pushing a tag such as `v1.1.0` also works.
 
+The release does not wait for the iOS build, because that build runs on GitHub's macOS machines, which are sometimes busy. Every other installer is published right away, and the iOS job attaches `Codexus-Scan-iOS.ipa` (and updates `SHA256SUMS.txt`) as soon as it finishes. If GitHub cannot find a macOS machine at all, run the workflow again from the Actions tab.
+
 Update `docs/RELEASE_NOTES.md` before tagging, because its text becomes the release description.
 
 ### Optional signing secrets
